@@ -31,6 +31,38 @@ async function updateDownloadVersion() {
 }
 if (document.body.classList.contains("download-page")) updateDownloadVersion();
 
+const copyHomebrew = document.querySelector('[data-copy-homebrew]');
+if (copyHomebrew) {
+  const status = document.querySelector('[data-copy-status]');
+  let resetCopy;
+  copyHomebrew.addEventListener('click', async () => {
+    clearTimeout(resetCopy);
+    copyHomebrew.disabled = true;
+    status.textContent = '';
+    status.classList.add('visually-hidden');
+    try {
+      await navigator.clipboard.writeText(document.querySelector('#homebrew-command').textContent);
+      copyHomebrew.dataset.copied = '';
+      copyHomebrew.title = 'Copied!';
+      copyHomebrew.setAttribute('aria-label', 'Homebrew command copied');
+      status.textContent = 'Homebrew command copied.';
+    } catch {
+      delete copyHomebrew.dataset.copied;
+      copyHomebrew.title = 'Copy command';
+      copyHomebrew.setAttribute('aria-label', 'Copy Homebrew command');
+      status.textContent = 'Could not copy. Select the command to copy it manually.';
+      status.classList.remove('visually-hidden');
+    } finally {
+      copyHomebrew.disabled = false;
+    }
+    resetCopy = setTimeout(() => {
+      delete copyHomebrew.dataset.copied;
+      copyHomebrew.title = 'Copy command';
+      copyHomebrew.setAttribute('aria-label', 'Copy Homebrew command');
+    }, 2000);
+  });
+}
+
 const navigation = document.querySelector('.mobile-navigation');
 if (navigation) {
   document.addEventListener('pointerdown', event => {
