@@ -124,11 +124,11 @@ test("Reviewer jump settles the flip and the two final sections stay dark", asyn
   await expect.poll(() => angle(page)).toBeCloseTo(180, 1);
   await expectRole(page, "Reviewer");
 
-  const overview = page.locator("#reviewer + #reviewer-overview");
-  const research = page.locator("#reviewer-overview + #for-researchers");
-  await expect(overview.locator(".reviewer-card")).toHaveCount(4);
-  await expect(overview.getByRole("heading", {name:"Built for the other side of peer review."})).toBeAttached();
-  await overview.scrollIntoViewIfNeeded();
+  const reviewerStory = page.locator("#reviewer + #reviewer-story");
+  const research = page.locator("#reviewer-story + #for-researchers");
+  await expect(reviewerStory.locator(".reviewer-chapter")).toHaveCount(3);
+  await expect(reviewerStory.locator("#reviewer-workspace [data-beat='0'] h3")).toHaveText("Mirrored for reading first.");
+  await reviewerStory.scrollIntoViewIfNeeded();
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 19, 22)");
   await expect(page.locator("#main > section").last()).toHaveAttribute("id", "for-researchers");
   const title = research.getByRole("heading", {name:"Built for researchers, by researchers."});

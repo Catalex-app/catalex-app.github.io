@@ -175,6 +175,8 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     const terminal = document.createElement("div");
     terminal.className = "terminal-view";
     terminal.setAttribute("aria-label", "LaTeX source");
+    const stage = document.createElement("div");
+    stage.className = "terminal-stage";
     const track = document.createElement("pre");
     track.className = "terminal-track";
     // Keep layout measurable, but do not paint at (0, 0) while fonts load.
@@ -185,13 +187,9 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     cursor.className = "terminal-cursor";
     cursor.setAttribute("aria-hidden", "true");
     track.append(sourceText, cursor);
-    terminal.append(track);
-    const compileButton = document.createElement("button");
-    compileButton.type = "button";
-    compileButton.className = "terminal-compile";
-    compileButton.textContent = "Compile";
-    compileButton.hidden = true;
-    scene.append(terminal, result, compileButton);
+    stage.append(track);
+    terminal.append(stage);
+    scene.append(terminal, result);
     const latex = String.raw`\[
 \text{Research}_{\text{human}}
 + \text{Collaboration}_{\text{agent}}
@@ -258,6 +256,27 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       viewControls.children[next].focus({preventScroll:true});
     }, options);
     result.prepend(viewControls, codePanel);
+    // Dark-mode segmented switch placed in screen space to match Welcome’s view controls pixel-for-pixel.
+    const introViews = viewControls.cloneNode(true);
+    introViews.className = "segmented terminal-views";
+    introViews.setAttribute("aria-label", "Intro formula view");
+    introViews.inert = true;
+    for (const button of introViews.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.view === "code"));
+      button.tabIndex = button.dataset.view === "preview" ? 0 : -1;
+      button.disabled = true;
+    }
+    const compileButton = introViews.querySelector('button[data-view="preview"]');
+    const skipButton = document.createElement("button");
+    skipButton.type = "button";
+    skipButton.className = "terminal-skip";
+    skipButton.textContent = "Skip";
+    skipButton.setAttribute("aria-label", "Skip intro");
+    skipButton.hidden = true;
+    skipButton.addEventListener("click", () => {
+      if (playing && !finished && !compiling) ready();
+    }, options);
+    terminal.append(introViews, skipButton);
     function applyView() {
       scene.dataset.view = viewMode;
       for (const button of viewControls.children) {
@@ -283,13 +302,14 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     let tempo = 1;
     let impactAt = -Infinity;
     let impactStrength = 0;
+    let codeOrigin = {x:0, y:0};
     let compilePoint = {x:0, y:0, width:0, height:0};
     let compiling = false;
     let focusActionAfterCompile = false;
     function paintCamera() {
       const pixels = devicePixelRatio || 1;
       // Align glyphs to physical pixels instead of continually resampling their edges.
-      track.style.transform = `translate(${Math.round(camera.x*pixels)/pixels}px, ${Math.round(camera.y*pixels)/pixels}px) scale(${camera.zoom})`;
+      stage.style.transform = `translate(${Math.round(camera.x*pixels)/pixels}px, ${Math.round(camera.y*pixels)/pixels}px) scale(${camera.zoom})`;
       // Brief line-break impact, separate from cursor framing so it never drifts.
       const age = (performance.now()-impactAt)/1000*introSpeed;
       const envelope = age < .42 ? Math.exp(-age*13)*(1-age/.42) : 0;
@@ -326,16 +346,18 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
         const oldZoom = camera.zoom;
         [camera.zoom, camera.vz] = settleAxis(camera.zoom, camera.vz, targetZoom, dt);
         if (Math.abs(camera.zoom-targetZoom)<.00005 && Math.abs(camera.vz)<.001) { camera.zoom=targetZoom; camera.vz=0; }
-        // Zoom around the cursor, preserving the current framing while scale changes.
-        const dx = cursorX * (oldZoom-camera.zoom);
-        const dy = cursorY * (oldZoom-camera.zoom);
-        camera.x += dx; targetX += dx;
-        camera.y += dy; targetY += dy;
+        // Zoom around the cursor while typing; during overview glide smoothly straight to codeOrigin.
+        if (!overview) {
+          const dx = cursorX * (oldZoom-camera.zoom);
+          const dy = cursorY * (oldZoom-camera.zoom);
+          camera.x += dx; targetX += dx;
+          camera.y += dy; targetY += dy;
+        }
         const localX = cursorX * camera.zoom;
         const localY = cursorY * camera.zoom;
         if (overview) {
-          targetX = innerWidth / 2 - track.offsetWidth * camera.zoom / 2;
-          targetY = compilePoint.y - compilePoint.height/2 - 32 - track.offsetHeight * camera.zoom;
+          targetX = codeOrigin.x;
+          targetY = codeOrigin.y;
         } else if (cursor.offsetTop !== line) {
           line = cursor.offsetTop;
           targetX = innerWidth * .3 - localX;
@@ -389,7 +411,8 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       const fullFormula = formulaLayout(stageWidth);
       const splitFormula = sideBySide ? formulaLayout(columnWidth) : fullFormula;
       const smallCodeFont = short || innerWidth < 360 ? 12 : innerWidth < 600 ? 14 : null;
-      const fullCode = codeLayout(stageWidth,smallCodeFont ?? 19);
+      const fullCodeWidth = Math.min(stageWidth, 640);
+      const fullCode = codeLayout(fullCodeWidth, smallCodeFont ?? 19);
       const splitCode = codeLayout(sideBySide ? columnWidth : fullCode.width,smallCodeFont ?? 17);
       const splitGap = short ? 16 : compact ? 20 : 32;
       // Reserve the tallest layout once, so controls and actions stay anchored in every mode.
@@ -409,16 +432,33 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       viewControls.style.top = `${groupTop}px`;
       const stageTop = groupTop+viewControls.offsetHeight+controlsGap;
       const codeLeft = horizontal ? (innerWidth-stageWidth)/2 : (innerWidth-codeWidth)/2;
-      Object.assign(codePanel.style,{left:`${codeLeft}px`,top:`${stageTop+(viewMode === "split" && !horizontal ? (stageHeight-splitHeight)/2 : (stageHeight-codeHeight)/2)}px`});
+      const codeTop = stageTop+(viewMode === "split" && !horizontal ? (stageHeight-splitHeight)/2 : (stageHeight-codeHeight)/2);
+      Object.assign(codePanel.style,{left:`${codeLeft}px`,top:`${codeTop}px`});
       const formulaX = horizontal ? (innerWidth-stageWidth)/2+columnWidth+32+columnWidth/2 : innerWidth/2;
       const formulaY = viewMode === "split" && !horizontal ? stageTop+(stageHeight-splitHeight)/2+codeHeight+splitGap+above : stageTop+(stageHeight-formulaHeight)/2+above;
       Object.assign(formulaFrame.style,{left:`${formulaX}px`,top:`${formulaY}px`});
       scene.style.setProperty("--actions-y", `${stageTop+stageHeight+actionsGap}px`);
-      // Compile, cursor landing, and reveal all follow the final Welcome brand position.
-      const box = brand.getBoundingClientRect();
-      compilePoint = {x:box.left+box.width/2,y:box.top+box.height/2,width:Math.max(112,box.width),height:Math.max(44,box.height+12)};
-      Object.assign(compileButton.style,{left:`${compilePoint.x}px`,top:`${compilePoint.y}px`,width:`${compilePoint.width}px`,height:`${compilePoint.height}px`});
-      finalZoom = parseFloat(getComputedStyle(reaction.querySelector(".reactant")).fontSize)*scale/parseFloat(getComputedStyle(track).fontSize);
+      // Align progressive typing zoom-out target and dark mode switch with Welcome’s Code view.
+      const fullCodeLeft = (innerWidth-fullCode.width)/2;
+      const fullCodeTop = stageTop+(stageHeight-fullCode.height)/2;
+      const codePad = getComputedStyle(codePanel);
+      const padLeft = parseFloat(codePad.paddingLeft) + parseFloat(codePad.borderLeftWidth);
+      const padTop = parseFloat(codePad.paddingTop) + parseFloat(codePad.borderTopWidth);
+      const trackFont = parseFloat(getComputedStyle(track).fontSize);
+      const maxInnerWidth = Math.max(120, fullCode.width - padLeft * 2);
+      const estimatedFullWidth = Math.max(track.offsetWidth, trackFont * 24);
+      finalZoom = Math.min(fullCode.font / trackFont, maxInnerWidth / estimatedFullWidth);
+      codeOrigin = {x:fullCodeLeft+padLeft, y:fullCodeTop+padTop};
+      introViews.style.top = `${groupTop}px`;
+      const replayBox = replayIntro.getBoundingClientRect();
+      if (replayBox.width > 0) {
+        Object.assign(skipButton.style, {
+          right: `${Math.max(12, innerWidth - replayBox.right)}px`,
+          top: `${replayBox.top + replayBox.height / 2}px`,
+        });
+      }
+      const previewBox = compileButton.getBoundingClientRect();
+      compilePoint = {x:previewBox.left+previewBox.width/2, y:previewBox.top+previewBox.height/2, width:previewBox.width, height:previewBox.height};
       if (returning) scene.style.removeProperty("transform");
     }
     function changeView(nextMode) {
@@ -536,7 +576,8 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       for (const animation of animations) animation.cancel();
       terminal.hidden = true;
       cursor.hidden = true;
-      compileButton.hidden = true;
+      introViews.hidden = true;
+      skipButton.hidden = true;
       result.style.clipPath = "none";
       result.removeAttribute("aria-hidden");
       scene.classList.add("is-revealing", "is-ready");
@@ -611,12 +652,17 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       if (compilePress) return true;
       cancelAnimationFrame(cameraFrame);
       root.dataset.intro = "compile-pressed";
+      for (const animation of cursor.getAnimations()) animation.cancel();
+      cursor.style.opacity = "1";
+      for (const button of introViews.children) {
+        button.setAttribute("aria-pressed", String(button.dataset.view === "preview"));
+      }
       compileButton.classList.add("is-pressed");
       const ring = cursor.getBoundingClientRect();
       compilePress = {at:performance.now(),ring};
       compilePressMotion = introAnimate(cursor, [
-        {left:`${ring.left}px`,top:`${ring.top}px`,width:`${ring.width}px`,height:`${ring.height}px`,borderRadius:"15px"},
-        {left:`${ring.left+4}px`,top:`${ring.top+4}px`,width:`${ring.width-8}px`,height:`${ring.height-8}px`,borderRadius:"11px"},
+        {left:`${ring.left}px`,top:`${ring.top}px`,width:`${ring.width}px`,height:`${ring.height}px`,borderRadius:"12px"},
+        {left:`${ring.left+3}px`,top:`${ring.top+3}px`,width:`${ring.width-6}px`,height:`${ring.height-6}px`,borderRadius:"9px"},
       ], {duration:100,easing:"cubic-bezier(.2,0,.2,1)"});
       return true;
     }
@@ -626,12 +672,17 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       compilePress = null;
       compileInput = null;
       compileButton.classList.remove("is-pressed");
+      for (const button of introViews.children) {
+        button.setAttribute("aria-pressed", String(button.dataset.view === "code"));
+      }
       if (playing && !finished) root.dataset.intro = "compile-ready";
     }
     async function compile() {
       if (!pressCompile()) return;
       compiling = true;
       compileButton.disabled = true;
+      introViews.inert = true;
+      skipButton.hidden = true;
       // Complete the downstroke and a short hold before releasing an automatic tap.
       // A real pointer/key hold has already spent this time before activation.
       await pause(Math.max(0,180/introSpeed-(performance.now()-compilePress.at)));
@@ -646,38 +697,85 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
         if (started !== null) motion.startTime = started;
         return motion;
       };
-      // Release starts the handoff directly, without returning to an idle Compile.
+      // Right-to-left curtain sweep with staggered element speeds and smooth dark -> light switcher morph.
+      const sweepEase = "cubic-bezier(.16, 1, .3, 1)";
+      const sweepDuration = 860;
       transition(cursor, [
-        {left:`${pressedRing.left}px`,top:`${pressedRing.top}px`,width:`${pressedRing.width}px`,height:`${pressedRing.height}px`,borderRadius:"11px"},
-        {left:`${ring.left}px`,top:`${ring.top}px`,width:`${ring.width}px`,height:`${ring.height}px`,borderRadius:"15px"},
+        {left:`${pressedRing.left}px`,top:`${pressedRing.top}px`,width:`${pressedRing.width}px`,height:`${pressedRing.height}px`,borderRadius:"9px"},
+        {left:`${ring.left}px`,top:`${ring.top}px`,width:`${ring.width}px`,height:`${ring.height}px`,borderRadius:"12px"},
       ], {duration:140,easing:"cubic-bezier(.2,.8,.2,1)"});
-      const x = compilePoint.x;
-      const y = compilePoint.y;
-      const radius = Math.hypot(Math.max(x,innerWidth-x), Math.max(y,innerHeight-y)) + 2;
-      for (const child of reaction.querySelector(".catalyst-brand").children) {
-        transition(child, [{opacity:0}, {opacity:1}], {duration:180,easing:"ease-out"});
+      transition(cursor, [{opacity:1}, {opacity:0}], {duration:160,easing:"ease-out"});
+      // Keep the dark mode switch above the sweeping paper and smoothly morph its colors into Welcome’s light switch.
+      const lightViewsStyle = getComputedStyle(viewControls);
+      const lightInactiveColor = getComputedStyle(viewControls.querySelector('button[data-view="code"]')).color;
+      const lightActiveShadow = getComputedStyle(viewControls.querySelector('button[data-view="preview"]')).boxShadow;
+      const darkViewsStyle = getComputedStyle(introViews);
+      const darkInactiveColor = getComputedStyle(introViews.querySelector('button[data-view="code"]')).color;
+      const darkActiveShadow = getComputedStyle(compileButton).boxShadow;
+      scene.append(introViews);
+      introViews.style.zIndex = "5";
+      transition(introViews, [
+        {backgroundColor:darkViewsStyle.backgroundColor, outlineColor:darkViewsStyle.outlineColor},
+        {backgroundColor:lightViewsStyle.backgroundColor, outlineColor:lightViewsStyle.outlineColor},
+      ], {duration:520, delay:40, easing:"cubic-bezier(.22, 1, .36, 1)"});
+      for (const button of introViews.children) {
+        if (button.dataset.view === "preview") {
+          transition(button, [
+            {backgroundColor:"#ffffff", color:"#18181b", boxShadow:darkActiveShadow},
+            {backgroundColor:"#ffffff", color:"rgb(24, 24, 27)", boxShadow:lightActiveShadow},
+          ], {duration:520, delay:40, easing:"cubic-bezier(.22, 1, .36, 1)"});
+        } else {
+          transition(button, [
+            {color:darkInactiveColor},
+            {color:lightInactiveColor},
+          ], {duration:520, delay:40, easing:"cubic-bezier(.22, 1, .36, 1)"});
+        }
       }
-      transition(compileButton, [{opacity:1}, {opacity:0}], {duration:120,easing:"ease-out"});
-      transition(cursor, [{opacity:1}, {opacity:0}], {duration:150,easing:"ease-out"});
+      // Subtle leftward drift of the outgoing dark LaTeX as the warm paper sweeps in from the right.
+      transition(track, [
+        {transform:"translateX(0px)", opacity:1},
+        {transform:"translateX(-40px)", opacity:.25},
+      ], {duration:680, easing:"cubic-bezier(.22, 1, .36, 1)"});
+      // Main paper + header right-to-left curtain sweep locked to the exact same vertical edge.
       const reveal = transition(result, [
-        {clipPath:`circle(${compilePoint.height/2}px at ${x}px ${y}px)`},
-        {clipPath:`circle(${radius}px at ${x}px ${y}px)`},
-      ], {duration:1250,easing:"cubic-bezier(.22,.35,.25,1)"});
-      // Use the very same expanding circle, in header-local coordinates.
-      // Navigation is already in place behind the reveal, rather than appearing afterward.
+        {clipPath:`inset(0px 0px 0px ${innerWidth}px)`},
+        {clipPath:"inset(0px 0px 0px 0px)"},
+      ], {duration:sweepDuration, easing:sweepEase});
       const headerBox = header.getBoundingClientRect();
       transition(header, [
-        {clipPath:`circle(${compilePoint.height/2}px at ${x-headerBox.left}px ${y-headerBox.top}px)`},
-        {clipPath:`circle(${radius}px at ${x-headerBox.left}px ${y-headerBox.top}px)`},
-      ], {duration:1250,easing:"cubic-bezier(.22,.35,.25,1)"});
+        {clipPath:`inset(0px 0px 0px ${innerWidth-headerBox.left}px)`},
+        {clipPath:`inset(0px 0px 0px ${-headerBox.left}px)`},
+      ], {duration:sweepDuration, easing:sweepEase});
+      // Staggered right-to-left speeds: equation terms unfurl, followed by actions and scroll hint.
+      const formulaWave = [
+        [reaction.querySelector(".reactant-paper"), 44, 30, 620],
+        [reaction.querySelector(".catalyst"), 58, 85, 680],
+        [reaction.querySelector(".reactant-agent"), 72, 140, 740],
+        [reaction.querySelector(".operator"), 78, 175, 770],
+        [reaction.querySelector(".reactant-human"), 88, 210, 820],
+      ];
+      const waveMotions = formulaWave.filter(([el]) => el).map(([el, shift, delay, duration]) =>
+        transition(el, [
+          {transform:`translateX(${shift}px)`},
+          {transform:"translateX(0px)"},
+        ], {duration, delay, easing:sweepEase})
+      );
+      const actionsMotion = transition(actions, [
+        {transform:"translate(calc(-50% + 56px), 10px)", opacity:0},
+        {transform:"translate(-50%, 0px)", opacity:1},
+      ], {duration:840, delay:170, easing:sweepEase});
+      const hintMotion = transition(learnMore, [
+        {transform:"translate(calc(-50% + 32px), 8px)", opacity:0},
+        {transform:"translate(-50%, 0px)", opacity:1},
+      ], {duration:720, delay:300, easing:"cubic-bezier(.22, 1, .36, 1)"});
       root.dataset.intro = "revealing";
       result.removeAttribute("aria-hidden");
       scene.classList.add("is-revealing");
       await introPause(180);
       if (!playing || finished) return;
-      compileButton.hidden = true;
       cursor.hidden = true;
-      await reveal.finished.catch(() => {});
+      await Promise.all([reveal, ...waveMotions, actionsMotion, hintMotion].map(motion => motion.finished.catch(() => {})));
+      introViews.hidden = true;
       if (playing && !finished) ready();
     }
     compileButton.addEventListener("pointerdown", event=>{
@@ -937,6 +1035,7 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     const skipIntro = !entry.play;
     if (skipIntro || reducedMotion.matches || !playing) return ready();
     startCamera();
+    skipButton.hidden = false;
     root.dataset.intro = "blinking";
     await introAnimate(cursor, blinkFrames, {duration:blinkDuration, iterations:2, easing:"linear"}).finished;
     if (!playing) return;
@@ -952,6 +1051,7 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
         if (character === "\n") {
           targetZoom = Math.pow(finalZoom, ++zoomLevel / lineCount);
           tempo = Math.pow(1.25, zoomLevel);
+          if (zoomLevel >= lineCount) overview = true;
           impactAt = performance.now();
           impactStrength = (3.5 + zoomLevel*1.4) * Math.min(1, Math.max(.65, innerWidth/900));
         }
@@ -960,25 +1060,36 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       }
     }
     if (!playing) return;
-    await introPause(220 / tempo);
-    if (!playing) return;
+    // Typing already zoomed out into place; reveal the dark mode switch above the code.
     overview = true;
     targetZoom = finalZoom;
     root.dataset.intro = "settling";
-    await introPause(400);
-    if (!playing) return;
+    introViews.classList.add("is-visible");
+    await introAnimate(introViews, [
+      {opacity: 0, transform: "translate(-50%, -6px)"},
+      {opacity: 1, transform: "translate(-50%, 0px)"},
+    ], {duration: 340, easing: "cubic-bezier(.22, 1, .36, 1)"}).finished.catch(() => {});
+    if (!playing || finished) return;
+    introViews.style.opacity = "1";
+    introViews.style.transform = "translateX(-50%)";
     camera.zoom = finalZoom;
+    camera.x = codeOrigin.x;
+    camera.y = codeOrigin.y;
     tempo = 1;
     impactAt = -Infinity;
     paintCamera();
     cancelAnimationFrame(cameraFrame);
+    await introPause(180);
+    if (!playing || finished) return;
     const from = cursor.getBoundingClientRect();
-    const width = compilePoint.width + 16;
-    const height = compilePoint.height + 16;
+    const previewBox = compileButton.getBoundingClientRect();
+    compilePoint = {x:previewBox.left+previewBox.width/2, y:previewBox.top+previewBox.height/2, width:previewBox.width, height:previewBox.height};
+    const width = compilePoint.width + 10;
+    const height = compilePoint.height + 10;
     const left = compilePoint.x - width/2;
     const top = compilePoint.y - height/2;
     for (const animation of cursor.getAnimations()) animation.cancel();
-    // Neovide-style smear: leading corners arrive first; the back catches up.
+    // Neovide-style ninja smear jump straight onto the dark Preview button!
     cursor.classList.add("terminal-cursor-flight");
     Object.assign(cursor.style, {left:"0px", top:"0px", width:`${innerWidth}px`, height:`${innerHeight}px`, borderWidth:"0px", backgroundColor:"transparent"});
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -991,9 +1102,6 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     cursor.append(svg);
     scene.append(cursor);
     root.dataset.intro = "cursor-jump";
-    compileButton.hidden = false;
-    compileButton.style.visibility = "hidden";
-    compileButton.disabled = true;
     const start = [[from.left,from.top],[from.right,from.top],[from.right,from.bottom],[from.left,from.bottom]];
     const target = [[left,top],[left+width,top],[left+width,top+height],[left,top+height]];
     const dx = compilePoint.x-from.left-from.width/2;
@@ -1026,7 +1134,6 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
         });
         const opening=Math.min(1,Math.max(0,(elapsed-.12)/.2));
         const hollow=opening*opening*(3-2*opening);
-        if (hollow>.9) compileButton.style.visibility = "visible";
         const shade=Math.round(237+18*Math.min(1,elapsed/.35));
         shape.setAttribute("fill", `rgb(${shade},${shade},${shade})`);
         const center=[0,1].map(axis=>points.reduce((sum,point)=>sum+point[axis],0)/4);
@@ -1034,7 +1141,7 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
           const a=unit(point,points[(i+3)%4]),b=unit(point,points[(i+1)%4]);
           return point.map((value,axis)=>center[axis]+(value+2*(a[axis]+b[axis])-center[axis])*hollow);
         });
-        const radius=15*Math.min(1,elapsed/.35);
+        const radius=12*Math.min(1,elapsed/.35);
         shape.setAttribute("d", roundedPolygon(points,radius)+" "+roundedPolygon(inner,Math.max(0,radius-2)*hollow));
         if (elapsed>=.54) { cancelCursorFlight=()=>{}; resolve(); }
         else frame=requestAnimationFrame(draw);
@@ -1043,12 +1150,17 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     });
     if (!playing || finished) return;
     svg.remove();
-    Object.assign(cursor.style, {left:`${left}px`, top:`${top}px`, width:`${width}px`, height:`${height}px`, borderWidth:"", borderRadius:"15px", backgroundColor:"transparent"});
+    Object.assign(cursor.style, {left:`${left}px`, top:`${top}px`, width:`${width}px`, height:`${height}px`, borderWidth:"", borderRadius:"12px", backgroundColor:"transparent"});
     root.dataset.intro = "compile-ready";
+    introViews.inert = false;
     compileButton.disabled = false;
     compileButton.focus({preventScroll:true});
+    // Snap Preview active (white fill + dark icon), pause a clean beat without blinking, then bloom into Welcome!
+    for (const button of introViews.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.view === "preview"));
+    }
     compileButton.classList.add("is-focused");
-    await introPause(600);
+    await introPause(560);
     if (playing && !finished && !compiling && root.dataset.intro === "compile-ready") compileButton.click();
   } catch {
     // Interrupted motion is expected when the viewport or motion preference changes.

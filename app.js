@@ -54,7 +54,7 @@ const entranceReady = entranceModule
 setupDemoVideo(document.querySelector(".hero-demo-video"));
 setupStoryNav();
 setupWorkspaceStage();
-setupWorkflowAnimation();
+setupSandboxStage();
 setupFlipSection();
 setupWelcomeReturnGesture();
 
@@ -147,6 +147,20 @@ function setupFlipSection() {
     event.preventDefault();
     history.replaceState(history.state, "", "#reviewer");
     scrollToReviewer(reducedMotion.matches ? "instant" : "smooth");
+  });
+
+  document.addEventListener("click", event => {
+    const trigger = event.target.closest('[data-role-jump="author"]');
+    if (!trigger || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = document.getElementById("chapter-workspace");
+    if (!target) return;
+    event.preventDefault();
+    history.replaceState(history.state, "", "#chapter-workspace");
+    const offset = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)").matches
+      ? 0
+      : parseFloat(getComputedStyle(target).scrollMarginTop);
+    const top = scrollY + target.getBoundingClientRect().top - offset;
+    scrollTo({top, behavior: reducedMotion.matches ? "instant" : "smooth"});
   });
 
   addEventListener("scroll", scheduleUpdate, {passive:true});
@@ -299,129 +313,74 @@ function setupWelcomeReturnGesture() {
   new MutationObserver(() => reset(true)).observe(root, {attributes:true, attributeFilter:["data-intro"]});
 }
 
-function setupWorkflowAnimation() {
-  const figure = document.querySelector(".review-figure");
-  if (!figure) return;
-  const replay = figure.querySelector(".flow-replay");
-  const paths = [...figure.querySelectorAll(".flow-lines path")];
-  const details = [...figure.querySelectorAll(".flow-node, .flow-label, .flow-agent-step, .review-gate")];
-  let animations = [];
-  let run = 0;
-  let inView = false;
-  let restoreFocus = false;
+function setupSandboxStage() {
+  const stage = document.querySelector(".sandbox-stage");
+  const sticky = stage?.querySelector(".sandbox-sticky");
+  const steps = stage?.querySelector(".sandbox-steps");
+  if (!stage || !sticky || !steps) return;
+  const buttons = [...steps.querySelectorAll("button")];
+  const worktreeImg = stage.querySelector(".sbx-layer-worktree");
+  const reviewImg = stage.querySelector(".sbx-layer-review");
+  const acceptedImg = stage.querySelector(".sbx-layer-accepted");
+  const scrollStage = matchMedia("(width > 960px) and (prefers-reduced-motion: no-preference)");
+  const stops = [0, .50, 1];
+  let frame = 0;
 
-  function prepare() {
-    replay.hidden = true;
-    for (const path of paths) {
-      const length = path.getTotalLength();
-      path.style.strokeDasharray = `${length}`;
-      path.style.strokeDashoffset = `${length}`;
+  const clamp01 = value => Math.max(0, Math.min(1, value));
+
+  function setBeat(beat) {
+    const state = String(beat);
+    if (stage.dataset.sandboxBeat === state) return;
+    stage.dataset.sandboxBeat = state;
+    steps.style.setProperty("--sbx-thumb", state);
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
+    worktreeImg?.setAttribute("aria-hidden", String(beat !== 0));
+    reviewImg?.setAttribute("aria-hidden", String(beat !== 1));
+    acceptedImg?.setAttribute("aria-hidden", String(beat !== 2));
+  }
+
+  function scrollRange() {
+    const start = scrollY + stage.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+    const distance = Math.max(1, stage.offsetHeight - sticky.offsetHeight);
+    return {start, distance};
+  }
+
+  function update() {
+    frame = 0;
+    if (!scrollStage.matches) return;
+    const {start, distance} = scrollRange();
+    const progress = clamp01((scrollY - start) / distance);
+    setBeat(progress < .34 ? 0 : progress < .67 ? 1 : 2);
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  buttons.forEach((button, beat) => button.addEventListener("click", () => {
+    if (!scrollStage.matches) {
+      setBeat(beat);
+      return;
     }
-    for (const detail of details) detail.style.opacity = "0";
-  }
+    const {start, distance} = scrollRange();
+    scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
+  }));
 
-  function finish() {
-    run++;
-    for (const animation of animations) animation.cancel();
-    animations = [];
-    for (const path of paths) {
-      path.style.removeProperty("stroke-dasharray");
-      path.style.removeProperty("stroke-dashoffset");
-    }
-    for (const detail of details) detail.style.removeProperty("opacity");
-    figure.dataset.flowState = "complete";
-    replay.hidden = reducedMotion.matches;
-    if (restoreFocus && !replay.hidden) replay.focus({preventScroll: true});
-    restoreFocus = false;
-  }
-
-  function play() {
-    if (reducedMotion.matches) return finish();
-    const currentRun = ++run;
-    for (const animation of animations) animation.cancel();
-    animations = [];
-    restoreFocus = document.activeElement === replay;
-    prepare();
-    figure.dataset.flowState = "playing";
-    const animate = (element, frames, delay, duration, easing = "linear") => {
-      const animation = element.animate(frames, {delay, duration, easing, fill: "both"});
-      animations.push(animation);
-    };
-    const motionCurve = "cubic-bezier(.4, 0, .2, 1)";
-    const draw = (selector, stops) => {
-      const path = figure.querySelector(selector);
-      const length = path.getTotalLength();
-      const duration = stops.at(-1)[0];
-      animate(path, stops.map(([time, distance]) => ({
-        offset: time / duration,
-        strokeDashoffset: length - distance,
-        easing: motionCurve,
-      })), 0, duration);
-    };
-    const reveal = (selector, delay) => {
-      for (const element of figure.querySelectorAll(selector)) {
-        animate(element, [{opacity: 0}, {opacity: 1}], delay, 240, "ease-out");
-      }
-    };
-    // Repeated distances create real pauses at the nodes. Each moving
-    // segment accelerates and settles independently, keeping labels readable.
-    const author = figure.querySelector(".author-line");
-    draw(".author-line", [[0, 0], [300, 0], [650, 30], [1050, 30],
-      [1950, 200], [2450, 200], [3200, author.getTotalLength()]]);
-    reveal(".flow-start, .flow-project", 650);
-    reveal(".flow-edit, .flow-author", 1950);
-    const draft = figure.querySelector(".draft-line");
-    const draftNodeDistance = draft.getTotalLength() - 118;
-    draw(".draft-line", [[0, 0], [1050, 0], [2050, draftNodeDistance],
-      [2650, draftNodeDistance], [3300, draft.getTotalLength()]]);
-    reveal(".draft-node, .flow-agent-step", 2050);
-    reveal(".review-gate", 3300);
-    // Read the white approval card, confirm in green, then release the edits.
-    animate(figure.querySelector(".review-gate"), [
-      {backgroundColor: "#fff", borderColor: "#fff", color: "#18181b"},
-      {backgroundColor: "#16804c", borderColor: "#16804c", color: "#fff"},
-    ], 4200, 360, motionCurve);
-    const accepted = figure.querySelector(".accepted-line");
-    const acceptedNodeDistance = accepted.getTotalLength() - 58;
-    draw(".accepted-line", [[0, 0], [4650, 0], [5500, acceptedNodeDistance],
-      [5800, acceptedNodeDistance], [6200, accepted.getTotalLength()]]);
-    reveal(".accepted-node, .flow-accepted", 5500);
-    Promise.all(animations.map(animation => animation.finished)).then(() => {
-      if (run === currentRun) finish();
-    }, () => {});
-    updatePlayback();
-  }
-
-  function updatePlayback() {
-    const visible = inView && !document.hidden && document.documentElement.dataset.intro === "complete";
-    if (figure.dataset.flowState === "pending" && visible) play();
-    else if (figure.dataset.flowState === "playing") {
-      for (const animation of animations) visible ? animation.play() : animation.pause();
-    }
-  }
-
-  if (reducedMotion.matches || !("IntersectionObserver" in window)) {
-    finish();
-  } else {
-    prepare();
-    figure.dataset.flowState = "pending";
-  }
-  const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
-    inView = entries[0].intersectionRatio >= .6;
-    updatePlayback();
-  }, {threshold: [0, .6]}) : null;
-  observer?.observe(figure);
-  new MutationObserver(updatePlayback).observe(document.documentElement, {attributes: true, attributeFilter: ["data-intro"]});
-  document.addEventListener("visibilitychange", updatePlayback);
-  reducedMotion.addEventListener("change", () => {
-    if (reducedMotion.matches) finish();
-    else replay.hidden = false;
+  setBeat(reducedMotion.matches ? 2 : 0);
+  steps.hidden = false;
+  addEventListener("scroll", scheduleUpdate, {passive: true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  scrollStage.addEventListener("change", () => {
+    if (reducedMotion.matches) setBeat(2);
+    scheduleUpdate();
   });
-  replay.addEventListener("click", play);
+  Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+  update();
 }
 
 function setupStoryNav() {
-  const chapters = [...document.querySelectorAll(".story-chapter")];
+  const chapters = [...document.querySelectorAll("#author-story .story-chapter")];
   let activeLink;
   let frame = 0;
 
@@ -429,8 +388,8 @@ function setupStoryNav() {
     frame = 0;
     const marker = innerHeight * .35;
     const chapter = chapters.findLast(item => item.getBoundingClientRect().top <= marker) ?? chapters[0];
-    const link = document.querySelector(`.story-nav a[href="#${chapter.id}"]`);
-    if (link === activeLink) return;
+    const link = document.querySelector(`#author-story .story-nav a[href="#${chapter.id}"]`);
+    if (!link || link === activeLink) return;
     activeLink?.removeAttribute("aria-current");
     link.setAttribute("aria-current", "location");
     activeLink = link;
@@ -449,7 +408,7 @@ function setupStoryNav() {
     history.replaceState(history.state, "", link.hash);
     if (event.detail === 0) chapter.focus({preventScroll: true});
     // Use the chapter margin without adding the root scroll padding.
-    const offset = chapter.classList.contains("workspace-stage") && matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)").matches
+    const offset = chapter.matches(".workspace-stage, .context-stage, .comments-stage, .sandbox-stage, .git-stage, .rev-stage") && matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)").matches
       ? 0
       : parseFloat(getComputedStyle(chapter).scrollMarginTop);
     const top = scrollY + chapter.getBoundingClientRect().top - offset;
@@ -462,6 +421,35 @@ function setupStoryNav() {
   Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
   update();
 }
+
+function setupReviewerNav() {
+  const chapters = [...document.querySelectorAll("#reviewer-story .reviewer-chapter")];
+  if (!chapters.length) return;
+  let activeLink;
+  let frame = 0;
+
+  function update() {
+    frame = 0;
+    const marker = innerHeight * .35;
+    const chapter = chapters.findLast(item => item.getBoundingClientRect().top <= marker) ?? chapters[0];
+    const link = document.querySelector(`#reviewer-story .reviewer-nav a[href="#${chapter.id}"]`);
+    if (!link || link === activeLink) return;
+    activeLink?.removeAttribute("aria-current");
+    link.setAttribute("aria-current", "location");
+    activeLink = link;
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  addEventListener("scroll", scheduleUpdate, {passive: true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+  update();
+}
+setupReviewerNav();
 
 function setupWorkspaceStage() {
   const stage = document.querySelector(".workspace-stage");
@@ -694,6 +682,151 @@ function setupCommentsStage() {
 }
 setupCommentsStage();
 
+function setupGitStage() {
+  const stage = document.querySelector(".git-stage");
+  const sticky = stage?.querySelector(".git-sticky");
+  const steps = stage?.querySelector(".git-steps");
+  if (!stage || !sticky || !steps) return;
+  const copies = [...stage.querySelectorAll(".git-beat-copy")];
+  const buttons = [...steps.querySelectorAll("button")];
+  const collageLayer = stage.querySelector(".git-collage-layer");
+  const mergeLayer = stage.querySelector(".git-layer-merge");
+  const rewindLayer = stage.querySelector(".git-layer-rewind");
+  const scrollStage = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)");
+  const stops = [0, .50, 1];
+  let frame = 0;
+
+  const clamp01 = value => Math.max(0, Math.min(1, value));
+
+  function setBeat(beat) {
+    const state = String(beat);
+    if (stage.dataset.gitBeat === state) return;
+    stage.dataset.gitBeat = state;
+    steps.style.setProperty("--git-thumb", state);
+    copies.forEach(copy => {
+      const active = copy.dataset.beat === state;
+      copy.dataset.active = active;
+      copy.setAttribute("aria-hidden", String(!active));
+    });
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
+    collageLayer?.setAttribute("aria-hidden", String(beat !== 0));
+    mergeLayer?.setAttribute("aria-hidden", String(beat !== 1));
+    rewindLayer?.setAttribute("aria-hidden", String(beat !== 2));
+  }
+
+  function scrollRange() {
+    const start = scrollY + stage.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+    const distance = Math.max(1, stage.offsetHeight - sticky.offsetHeight);
+    return {start, distance};
+  }
+
+  function update() {
+    frame = 0;
+    if (!scrollStage.matches) return;
+    const {start, distance} = scrollRange();
+    const progress = clamp01((scrollY - start) / distance);
+    setBeat(progress < .34 ? 0 : progress < .67 ? 1 : 2);
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  buttons.forEach((button, beat) => button.addEventListener("click", () => {
+    if (!scrollStage.matches) {
+      setBeat(beat);
+      return;
+    }
+    const {start, distance} = scrollRange();
+    scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
+  }));
+
+  setBeat(0);
+  steps.hidden = false;
+  addEventListener("scroll", scheduleUpdate, {passive: true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  scrollStage.addEventListener("change", scheduleUpdate);
+  Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+  update();
+}
+setupGitStage();
+
+function setupReviewerStages() {
+  const stages = [...document.querySelectorAll(".rev-stage")];
+  if (!stages.length) return;
+  const scrollStage = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)");
+  const clamp01 = value => Math.max(0, Math.min(1, value));
+
+  for (const stage of stages) {
+    const sticky = stage.querySelector(".rev-sticky");
+    const steps = stage.querySelector(".rev-steps");
+    if (!sticky || !steps) continue;
+    const copies = [...stage.querySelectorAll(".rev-beat-copy")];
+    const buttons = [...steps.querySelectorAll("button")];
+    const layers = [...stage.querySelectorAll(".rev-layer")];
+    const count = buttons.length;
+    const stops = count === 2 ? [0, 1] : [0, .50, 1];
+    let frame = 0;
+
+    steps.style.setProperty("--rev-count", String(count));
+
+    function setBeat(beat) {
+      const state = String(beat);
+      if (stage.dataset.revBeat === state) return;
+      stage.dataset.revBeat = state;
+      steps.style.setProperty("--rev-thumb", state);
+      copies.forEach(copy => {
+        const active = copy.dataset.beat === state;
+        copy.dataset.active = active;
+        copy.setAttribute("aria-hidden", String(!active));
+      });
+      buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
+      layers.forEach((layer, index) => layer.setAttribute("aria-hidden", String(index !== beat)));
+    }
+
+    function scrollRange() {
+      const start = scrollY + stage.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+      const distance = Math.max(1, stage.offsetHeight - sticky.offsetHeight);
+      return {start, distance};
+    }
+
+    function update() {
+      frame = 0;
+      if (!scrollStage.matches) return;
+      const {start, distance} = scrollRange();
+      const progress = clamp01((scrollY - start) / distance);
+      const beat = count === 2
+        ? (progress < .5 ? 0 : 1)
+        : (progress < .34 ? 0 : progress < .67 ? 1 : 2);
+      setBeat(beat);
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+
+    buttons.forEach((button, beat) => button.addEventListener("click", () => {
+      if (!scrollStage.matches) {
+        setBeat(beat);
+        return;
+      }
+      const {start, distance} = scrollRange();
+      scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
+    }));
+
+    setBeat(0);
+    steps.hidden = false;
+    addEventListener("scroll", scheduleUpdate, {passive: true});
+    addEventListener("resize", scheduleUpdate);
+    addEventListener("pageshow", scheduleUpdate);
+    scrollStage.addEventListener("change", scheduleUpdate);
+    Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+    update();
+  }
+}
+setupReviewerStages();
+
 function setupStoryScrollChoreography() {
   const stages = [...document.querySelectorAll("[data-scroll-glide]")];
   if (!stages.length) return;
@@ -736,9 +869,7 @@ function setupScrollReveals() {
   if (reducedMotion.matches || !("IntersectionObserver" in window)) return;
   const groups = [
     ["#highlights .glance-card", 0],
-    [".story-chapter .story-copy:not(.workspace-copy-stack):not(.context-copy-stack):not(.comments-copy-stack)", 0],
-    [".agent-figures", 70],
-    ["#reviewer-overview .reviewer-card", 0],
+    [".story-chapter .story-copy:not(.workspace-copy-stack):not(.context-copy-stack):not(.comments-copy-stack):not(.git-copy-stack):not(.rev-copy-stack)", 0],
     ["#research-title", 0],
     [".research-intro", 50],
     [".research-principles li", 0],

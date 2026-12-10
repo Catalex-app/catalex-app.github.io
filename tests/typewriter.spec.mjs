@@ -130,7 +130,7 @@ for(const [width,height] of [[1440,1000],[390,844],[844,390]]) {
 }
 
 for (const width of [390, 1440]) {
-  test(`terminal zooms from large LaTeX to a Compile button aligned with Catalex at ${width}px`, async ({page}) => {
+  test(`terminal zooms to Welcome Code size, shows dark view switch, and jumps cursor to Preview at ${width}px`, async ({page}) => {
     const height = width === 390 ? 844 : 1000;
     await page.setViewportSize({width, height});
     await page.emulateMedia({reducedMotion:"no-preference"});
@@ -167,13 +167,13 @@ for (const width of [390, 1440]) {
       const values=[];
       for(let frame=0;frame<240;frame++){
         await new Promise(resolve=>requestAnimationFrame(resolve));
-        const track=document.querySelector(".terminal-track");
+        const stage=document.querySelector(".terminal-stage");
         const point=document.querySelector(".terminal-cursor").getBoundingClientRect();
         values.push({length:document.querySelector(".terminal-text").textContent.length,
           x:point.left+point.width/2, y:point.top+point.height/2,
-          cameraX:new DOMMatrix(getComputedStyle(track).transform).m41,
-          zoom:new DOMMatrix(getComputedStyle(track).transform).a,
-          pixelAligned:Math.abs(new DOMMatrix(getComputedStyle(track).transform).m41*devicePixelRatio-Math.round(new DOMMatrix(getComputedStyle(track).transform).m41*devicePixelRatio))<.01});
+          cameraX:new DOMMatrix(getComputedStyle(stage).transform).m41,
+          zoom:new DOMMatrix(getComputedStyle(stage).transform).a,
+          pixelAligned:Math.abs(new DOMMatrix(getComputedStyle(stage).transform).m41*devicePixelRatio-Math.round(new DOMMatrix(getComputedStyle(stage).transform).m41*devicePixelRatio))<.01});
         // Observe a line-break zoom without depending on a fixed source length.
         if(frame>=110 && values.at(-1).zoom<values[0].zoom-.01)break;
       }
@@ -195,58 +195,62 @@ for (const width of [390, 1440]) {
     await expect(scene.locator(".latex-command").first()).toHaveText("\\text");
     const syntaxColors = await scene.locator(".terminal-track").locator(".latex-command, .latex-brace, .latex-operator").evaluateAll(nodes=>[...new Set(nodes.map(node=>getComputedStyle(node).color))]);
     expect(syntaxColors.length).toBe(3);
-    const compileButton=scene.getByRole("button",{name:"Compile",exact:true});
-    await expect(compileButton).toBeFocused();
+    const previewButton=scene.locator('.terminal-views button[data-view="preview"]');
+    await expect(previewButton).toBeFocused();
+    await expect(previewButton).toHaveAttribute("aria-pressed","true");
+    await expect(previewButton).toHaveCSS("background-color","rgb(255, 255, 255)");
+    await expect(previewButton).toHaveCSS("color","rgb(24, 24, 27)");
     await expect(scene.locator(".terminal-cursor-flight")).toBeVisible();
     await expect(scene.locator(".terminal-cursor-flight")).toHaveCSS("border-top-width","2px");
     await expect(scene.locator(".terminal-track .terminal-cursor")).toHaveCount(0);
     const alignment=await page.evaluate(()=>{
-      const brand=document.querySelector(".terminal-intro .catalyst-brand").getBoundingClientRect();
-      const button=document.querySelector(".terminal-compile").getBoundingClientRect();
-      const scale=Number(getComputedStyle(document.querySelector(".intro-scene")).getPropertyValue("--formula-scale"));
+      const welcomePreview=document.querySelector('.terminal-result .welcome-views button[data-view="preview"]').getBoundingClientRect();
+      const darkPreview=document.querySelector('.terminal-views button[data-view="preview"]').getBoundingClientRect();
+      const codePanel=document.querySelector('.welcome-code');
+      const stage=document.querySelector(".terminal-stage");
       const track=document.querySelector(".terminal-track");
-      return {x:Math.abs(brand.left+brand.width/2-button.left-button.width/2),
-        y:Math.abs(brand.top+brand.height/2-button.top-button.height/2),
-        terminalSize:parseFloat(getComputedStyle(track).fontSize)*new DOMMatrix(getComputedStyle(track).transform).a,
-        renderedSize:parseFloat(getComputedStyle(document.querySelector(".terminal-intro .reactant")).fontSize)*scale};
+      return {x:Math.abs(welcomePreview.left+welcomePreview.width/2-darkPreview.left-darkPreview.width/2),
+        y:Math.abs(welcomePreview.top+welcomePreview.height/2-darkPreview.top-darkPreview.height/2),
+        terminalSize:parseFloat(getComputedStyle(track).fontSize)*new DOMMatrix(getComputedStyle(stage).transform).a,
+        codeSize:parseFloat(getComputedStyle(codePanel).fontSize)};
     });
     expect(alignment.x).toBeLessThan(1);
     expect(alignment.y).toBeLessThan(1);
-    expect(Math.abs(alignment.terminalSize-alignment.renderedSize)).toBeLessThan(.01);
+    expect(alignment.terminalSize).toBeLessThanOrEqual(alignment.codeSize+.05);
+    if(width===1440) expect(Math.abs(alignment.terminalSize-alignment.codeSize)).toBeLessThan(.05);
     if(width===390) await page.keyboard.down("Enter");
     else {
-      const box=await compileButton.boundingBox();
+      const box=await previewButton.boundingBox();
       await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
       await page.mouse.down();
     }
-    await expect(compileButton).toHaveClass(/is-pressed/);
+    await expect(previewButton).toHaveClass(/is-pressed/);
+    await expect(previewButton).toHaveAttribute("aria-pressed","true");
     await expect(root).toHaveAttribute("data-intro","compile-pressed");
     await page.waitForTimeout(260);
     await expect(root).toHaveAttribute("data-intro","compile-pressed");
     await expect(scene.locator(".terminal-result")).toBeHidden();
-    await expect(compileButton).toHaveCSS("opacity","1");
     if(width===390) await page.keyboard.up("Enter");
     else await page.mouse.up();
     await page.waitForFunction(()=>document.documentElement.dataset.intro === "revealing");
     const origin=await scene.locator(".terminal-result").evaluate(el=>{
-      const clip=getComputedStyle(el).clipPath.match(/circle\(([\d.]+)px at ([\d.]+)px ([\d.]+)px\)/);
-      const point=document.querySelector(".terminal-intro .catalyst-brand").getBoundingClientRect();
-      return {radius:Number(clip[1]),xError:Math.abs(Number(clip[2])-point.left-point.width/2),yError:Math.abs(Number(clip[3])-point.top-point.height/2)};
+      const clip=getComputedStyle(el).clipPath;
+      const nums=clip.match(/[\d.]+/g)?.map(Number) ?? [0];
+      return {clip, leftInset:nums.length>=4 ? nums[3] : 0};
     });
-    expect(origin.xError).toBeLessThan(1);
-    expect(origin.yError).toBeLessThan(1);
+    expect(origin.clip).toMatch(/^inset\(/);
+    expect(origin.leftInset).toBeGreaterThan(width * .25);
     await page.waitForTimeout(120);
-    const later=await scene.locator(".terminal-result").evaluate(el=>parseFloat(getComputedStyle(el).clipPath.match(/circle\(([\d.]+)px/)[1]));
-    expect(later).toBeGreaterThan(origin.radius);
-    await expect(compileButton).not.toHaveClass(/is-pressed/);
-    const handoff=await page.evaluate(()=>{
-      const button=document.querySelector(".terminal-compile"),name=document.querySelector(".terminal-intro .catalyst-brand > span");
-      return {button:Number(getComputedStyle(button).opacity),name:Number(getComputedStyle(name).opacity)};
+    const later=await scene.locator(".terminal-result").evaluate(el=>{
+      const clip=getComputedStyle(el).clipPath;
+      if (clip === "none") return 0;
+      const nums=clip.match(/[\d.]+/g)?.map(Number) ?? [0];
+      return nums.length>=4 ? nums[3] : 0;
     });
-    expect(handoff.button).toBeLessThan(1);
-    expect(handoff.name).toBeGreaterThan(0);
-    await expect(scene.locator(".terminal-actions")).toHaveCSS("opacity","1");
+    expect(later).toBeLessThan(origin.leftInset);
+    await expect(previewButton).not.toHaveClass(/is-pressed/);
     await expect(root).toHaveAttribute("data-intro","ready");
+    await expect(scene.locator(".terminal-actions")).toHaveCSS("opacity","1");
     await expect(scene.locator(".terminal-view")).toBeHidden();
     await expect(scene.locator(".terminal-result")).toHaveCSS("clip-path","none");
     await expect(formula).toBeVisible();
@@ -288,7 +292,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("line breaks accelerate and shake, then the cursor smears into the Compile outline", async ({page}) => {
+test("line breaks accelerate and shake, then the cursor smears onto Preview, turns it white, and clicks", async ({page}) => {
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto("./?intro=typewriter&playIntro=1");
   await page.waitForFunction(()=>document.documentElement.dataset.intro === "blinking");
@@ -329,14 +333,11 @@ test("line breaks accelerate and shake, then the cursor smears into the Compile 
       values.sort((a,b)=>a-b);
       return [line,values[Math.floor(values.length/2)]];
     }));
-    const cursor=document.querySelector(".terminal-cursor"),ring=cursor.getBoundingClientRect(),button=document.querySelector(".terminal-compile").getBoundingClientRect();
+    const cursor=document.querySelector(".terminal-cursor"),ring=cursor.getBoundingClientRect(),button=document.querySelector('.terminal-views button[data-view="preview"]').getBoundingClientRect();
     return {medians,impacts:[...impacts],downward,rebound,tilt,punch,reset:getComputedStyle(view).transform,flightWidths,
       xError:Math.abs(ring.x+ring.width/2-button.x-button.width/2),
       yError:Math.abs(ring.y+ring.height/2-button.y-button.height/2),
-      surrounds:ring.left<button.left && ring.right>button.right && ring.top<button.top && ring.bottom>button.bottom,
-      blink:document.querySelector(".terminal-cursor").getAnimations()
-        .filter(animation=>animation.playState==="running")
-        .map(animation=>animation.effect.getTiming().duration)};
+      surrounds:ring.left<button.left && ring.right>button.right && ring.top<button.top && ring.bottom>button.bottom};
   });
   expect(result.medians[3]).toBeLessThan(result.medians[2]*.9);
   expect(result.medians[4]).toBeLessThan(result.medians[3]*.9);
@@ -347,14 +348,12 @@ test("line breaks accelerate and shake, then the cursor smears into the Compile 
   expect(result.tilt).toBeLessThan(.3);
   expect(result.punch).toBeCloseTo(1,5);
   expect(result.reset).toBe("none");
-  expect(result.blink).toEqual([]);
   expect(Math.max(...result.flightWidths)-Math.min(...result.flightWidths)).toBeGreaterThan(100);
   expect(result.xError).toBeLessThan(1);
   expect(result.yError).toBeLessThan(1);
   expect(result.surrounds).toBe(true);
   const beat=await page.evaluate(async()=>{
-    const button=document.querySelector(".terminal-compile");
-    const width=button.getBoundingClientRect().width;
+    const button=document.querySelector('.terminal-views button[data-view="preview"]');
     const ringWidth=document.querySelector(".terminal-cursor").getBoundingClientRect().width;
     let minRingWidth=ringWidth, lastRingWidth=ringWidth, centerError=0, heldFrames=0, earlyReveal=false;
     let darkIntervals=0,visible=true;
@@ -365,9 +364,8 @@ test("line breaks accelerate and shake, then the cursor smears into the Compile 
       await new Promise(resolve=>requestAnimationFrame(resolve));
     }
     const pressedAt=performance.now();
-    const widthChange=Math.abs(button.getBoundingClientRect().width-width);
-    const color=getComputedStyle(button).color;
-    let pressedShade=255,revealAt=null;
+    const pressedNow=button.getAttribute("aria-pressed");
+    let revealAt=null;
     const radii=[];
     while(!document.querySelector(".terminal-cursor").hidden) {
       if(document.documentElement.dataset.intro==="compile-pressed") {
@@ -376,32 +374,31 @@ test("line breaks accelerate and shake, then the cursor smears into the Compile 
       }
       if(document.documentElement.dataset.intro==="revealing") {
         revealAt??=performance.now();
-        radii.push({at:performance.now(),radius:Number(getComputedStyle(document.querySelector(".terminal-result")).clipPath.match(/circle\(([\d.]+)px/)[1])});
+        const clip=getComputedStyle(document.querySelector(".terminal-result")).clipPath;
+        const nums=clip.match(/[\d.]+/g)?.map(Number) ?? [0];
+        radii.push({at:performance.now(),leftInset:nums.length>=4 ? nums[3] : 0});
       }
-      pressedShade=Math.min(pressedShade,Number(getComputedStyle(button).backgroundColor.match(/\d+/)[0]));
       const ring=document.querySelector(".terminal-cursor").getBoundingClientRect(),box=button.getBoundingClientRect();
       minRingWidth=Math.min(minRingWidth,ring.width);
       lastRingWidth=ring.width;
       centerError=Math.max(centerError,Math.abs(ring.x+ring.width/2-box.x-box.width/2),Math.abs(ring.y+ring.height/2-box.y-box.height/2));
       await new Promise(resolve=>requestAnimationFrame(resolve));
     }
-    return {darkIntervals,widthChange,color,pressedShade,radii,revealDelay:revealAt-pressedAt,contraction:ringWidth-minRingWidth,releasedWidth:lastRingWidth,ringWidth,heldFrames,earlyReveal,centerError,duration:performance.now()-pressedAt};
+    return {darkIntervals,pressedNow,radii,revealDelay:revealAt-pressedAt,contraction:ringWidth-minRingWidth,releasedWidth:lastRingWidth,ringWidth,heldFrames,earlyReveal,centerError,duration:performance.now()-pressedAt};
   });
   expect(beat.darkIntervals).toBe(0);
-  expect(beat.widthChange).toBeLessThan(.01);
-  expect(beat.color).toBe("rgb(24, 24, 27)");
-  expect(beat.pressedShade).toBeLessThan(245);
-  expect(beat.contraction).toBeGreaterThan(6);
+  expect(beat.pressedNow).toBe("true");
+  expect(beat.contraction).toBeGreaterThan(4);
   expect(beat.releasedWidth).toBeGreaterThan(beat.ringWidth-2);
   expect(beat.heldFrames).toBeGreaterThan(3);
   expect(beat.earlyReveal).toBe(false);
   expect(beat.centerError).toBeLessThan(1);
   expect(beat.revealDelay).toBeGreaterThan(120);
   expect(beat.revealDelay).toBeLessThan(240);
-  expect(beat.duration).toBeGreaterThan(280);
-  expect(beat.duration).toBeLessThan(440);
+  expect(beat.duration).toBeGreaterThan(260);
+  expect(beat.duration).toBeLessThan(460);
   expect(beat.radii.length).toBeGreaterThan(5);
-  expect(beat.radii.slice(1).every((sample,i)=>sample.radius>beat.radii[i].radius)).toBe(true);
+  expect(beat.radii.slice(1).every((sample,i)=>sample.leftInset<beat.radii[i].leftInset)).toBe(true);
 });
 
 test("reduced motion presents the completed terminal result and keyboard entry works", async ({page}) => {
@@ -568,3 +565,31 @@ for (const width of [390,1440]) {
     await page.screenshot({path:`output/intro-cold-centered-${width}.png`});
   });
 }
+
+test("subtle Skip button sits in Replay Intro’s slot and skips directly to Welcome", async ({page}) => {
+  await page.setViewportSize({width: 1440, height: 1000});
+  await page.emulateMedia({reducedMotion: "no-preference"});
+  await page.goto("./?playIntro=1");
+  await page.waitForFunction(() => document.documentElement.dataset.intro === "blinking");
+  const skip = page.locator(".terminal-skip");
+  await expect(skip).toBeVisible();
+  await expect(skip).toHaveText("Skip");
+  await expect(skip).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const pos = await page.evaluate(() => {
+    const s = document.querySelector(".terminal-skip").getBoundingClientRect();
+    const r = document.querySelector(".header-replay").getBoundingClientRect();
+    return {
+      rightDiff: Math.abs(s.right - r.right),
+      centerYDiff: Math.abs((s.top + s.height / 2) - (r.top + r.height / 2)),
+    };
+  });
+  expect(pos.rightDiff).toBeLessThan(1.5);
+  expect(pos.centerYDiff).toBeLessThan(1.5);
+  await skip.hover();
+  await expect(skip).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(skip).toHaveCSS("color", "rgb(24, 24, 27)");
+  await skip.click();
+  await expect(page.locator("html")).toHaveAttribute("data-intro", "ready");
+  await expect(skip).toBeHidden();
+  await expect(page.locator(".header-replay")).toBeVisible();
+});

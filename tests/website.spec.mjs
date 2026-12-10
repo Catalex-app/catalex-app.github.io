@@ -35,14 +35,14 @@ test("neutral page, real captures, and local links work under a Pages subpath", 
 	const cards = page.locator("#highlights .glance-card");
 	await expect(cards.locator("h3")).toHaveText(["Write", "Collaborate", "Recover & sync", "Review"]);
 	expect(await cards.evaluateAll(items => items.map(card => card.getAttribute("href"))))
-		.toEqual(["#chapter-workspace", "#chapter-context", "#chapter-rewind", "#reviewer"]);
+		.toEqual(["#chapter-workspace", "#chapter-context", "#chapter-git", "#reviewer"]);
 	await expect(page.locator("iframe")).toHaveCount(0);
 	const chapters = page.locator("#author-story article.story-chapter");
 	expect(await chapters.evaluateAll(items => items.map(chapter => chapter.id))).toEqual([
-		"chapter-workspace", "chapter-context", "chapter-comments", "your-agent", "chapter-rewind", "chapter-git",
+		"chapter-workspace", "chapter-context", "chapter-comments", "your-agent", "chapter-git",
 	]);
 	await expect(chapters.first().locator(".win-split")).toHaveAttribute("src", "./assets/workspace-editor.jpg");
-	await expect(page.locator("#chapter-git img")).toHaveCount(2);
+	await expect(page.locator("#chapter-git img")).toHaveCount(4);
 	expect(
 		await page.locator("body").evaluate((e) => getComputedStyle(e).color),
 	).toBe("rgb(24, 24, 27)");
@@ -55,9 +55,9 @@ test("neutral page, real captures, and local links work under a Pages subpath", 
 			.toBe(true);
 	}
 	const merge = page.locator('#chapter-git img[src="./assets/git-merge.jpg"]');
-	await expect(merge).toHaveAttribute("width", "1300");
-	await expect(merge).toHaveAttribute("height", "730");
-	expect(await merge.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([1300, 730]);
+	await expect(merge).toHaveAttribute("width", "2880");
+	await expect(merge).toHaveAttribute("height", "1828");
+	expect(await merge.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([2880, 1828]);
 	expect(failed).toEqual([]);
 	expect(errors).toEqual([]);
 });
@@ -85,15 +85,17 @@ for (const width of [360, 390, 768, 949, 1440]) {
 		const contentBox = await page.locator('body').boundingBox();
 		expect(Math.abs(demo.x+demo.width/2-contentBox.x-contentBox.width/2)).toBeLessThan(1);
 		await expect(page.locator('.hero-copy')).toHaveCSS('text-align','center');
-		const nav = page.locator(".story-nav");
-		if (width <= 960) await expect(nav).toBeHidden();
-		else await expect(nav).toBeVisible();
+		for (const nav of [
+			page.getByRole("navigation", { name: "Author sections" }),
+			page.getByRole("navigation", { name: "Reviewer sections" }),
+		]) {
+			if (width <= 960) await expect(nav).toBeHidden();
+			else await expect(nav).toBeVisible();
+		}
 		const columns = selector => page.locator(selector).evaluate(el =>
 			getComputedStyle(el).gridTemplateColumns.split(" ").length
 		);
 		expect(await columns(".glance-grid")).toBe(width <= 760 ? 1 : 2);
-		const pairDisplay = await page.locator(".story-visual-pair").evaluate(el => getComputedStyle(el).display);
-		expect(pairDisplay).toBe(width <= 760 ? "flex" : "grid");
 		const write = page.locator('.glance-card[href="#chapter-workspace"]');
 		await write.focus();
 		await expect(write).toBeFocused();
@@ -383,6 +385,131 @@ for (const [width, reducedMotion] of [[1440, "reduce"], [390, "no-preference"]])
   });
 }
 
+const gitSteps = ["Git GUI", "3-way merge", "Rewind"];
+const gitHeadings = [
+  "Work offline. Sync without breaking anyone’s flow.",
+  "Merge conflicts? No worries.",
+  "Oops? We’ve got you covered.",
+];
+
+async function expectGitBeat(stage, beat) {
+  await expect(stage).toHaveAttribute("data-git-beat", String(beat));
+  const buttons = stage.locator(".git-steps button");
+  const copies = stage.locator(".git-beat-copy");
+  for (let index = 0; index < gitSteps.length; index++) {
+    await expect(buttons.nth(index)).toHaveAttribute("aria-pressed", String(index === beat));
+    await expect(copies.nth(index)).toHaveAttribute("data-active", String(index === beat));
+    await expect(copies.nth(index)).toHaveAttribute("aria-hidden", String(index !== beat));
+  }
+  await expect(stage.locator(".git-collage-layer")).toHaveCSS("opacity", beat === 0 ? "1" : "0");
+  await expect(stage.locator(".git-layer-merge")).toHaveCSS("opacity", beat === 1 ? "1" : "0");
+  await expect(stage.locator(".git-layer-rewind")).toHaveCSS("opacity", beat === 2 ? "1" : "0");
+  expect(await stage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+}
+
+test("desktop scroll and step buttons drive the sticky Git & Sync stage", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./#chapter-git");
+  await page.evaluate(() => document.fonts.ready);
+  const stage = page.locator("#chapter-git");
+  const viewport = stage.locator(".git-viewport");
+  const nav = page.getByRole("navigation", { name: "Author sections" });
+  const current = nav.locator('[aria-current="location"]');
+  await expect(stage.locator(".git-beat-copy h3")).toHaveText(gitHeadings);
+  await expect(stage.locator(".git-sticky")).toHaveCSS("position", "sticky");
+
+  let windowTop;
+  for (const [beat, progress] of [.04, .5, .94].entries()) {
+    await stage.evaluate((el, progress) => {
+      const sticky = el.querySelector(".git-sticky");
+      const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+      scrollTo({ top: start + (el.offsetHeight - sticky.offsetHeight) * progress, behavior: "instant" });
+    }, progress);
+    await expectGitBeat(stage, beat);
+    await expect(current).toHaveText("Git & Sync", { useInnerText: true });
+    const {y} = await viewport.boundingBox();
+    windowTop ??= y;
+    expect(Math.abs(y - windowTop)).toBeLessThan(1);
+  }
+
+  for (const file of ["git-actions-card.jpg", "git-commit-card.jpg", "git-merge.jpg", "rewind.jpg"]) {
+    const image = stage.locator(`img[src="./assets/${file}"]`);
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  }
+
+  for (const [beat, name] of gitSteps.entries()) {
+    await stage.getByRole("button", { name, exact: true }).click();
+    await expectGitBeat(stage, beat);
+  }
+});
+
+for (const [width, reducedMotion] of [[1440, "reduce"], [390, "no-preference"]]) {
+  test(`Git & Sync buttons switch beats without scrolling at ${width}px with motion set to ${reducedMotion}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("./#chapter-git");
+    await page.evaluate(() => document.fonts.ready);
+    const stage = page.locator("#chapter-git");
+    await expect(stage.locator(".git-sticky")).toHaveCSS("position", "static");
+    await stage.locator(".git-steps").scrollIntoViewIfNeeded();
+    const initialScroll = await page.evaluate(() => scrollY);
+    for (const [beat, name] of gitSteps.entries()) {
+      await stage.getByRole("button", { name, exact: true }).click();
+      await expectGitBeat(stage, beat);
+      expect(await page.evaluate(() => scrollY)).toBe(initialScroll);
+    }
+  });
+}
+
+test("mirrored Reviewer right rail and discrete dark stages work on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./#reviewer-workspace");
+  await page.evaluate(() => document.fonts.ready);
+
+  const nav = page.getByRole("navigation", { name: "Reviewer sections" });
+  const links = nav.getByRole("link");
+  const current = nav.locator('[aria-current="location"]');
+  await expect(links).toHaveText(["Workspace", "Agent", "Trace"], { useInnerText: true });
+  await expect(nav).toHaveCSS("position", "sticky");
+
+  // Verify right-aligned mirrored rail sits to the right of the Reviewer chapter column!
+  const navBox = await nav.boundingBox();
+  const stageBox = await page.locator("#reviewer-workspace .rev-viewport").boundingBox();
+  expect(navBox.x).toBeGreaterThanOrEqual(stageBox.x + stageBox.width - 1);
+
+  // Verify all 3 Reviewer stages switch cleanly via scroll and step buttons
+  const specs = [
+    ["#reviewer-workspace", "Workspace", ["Artisan", "Duet"], [.08, .92]],
+    ["#reviewer-agent", "Agent", ["Draft first", "Debate & refine", "Grounded refs"], [.05, .5, .94]],
+    ["#reviewer-trace", "Trace", ["Overview", "Export"], [.08, .92]],
+  ];
+  for (const [id, railLabel, stepNames, progresses] of specs) {
+    const stage = page.locator(id);
+    for (const [beat, progress] of progresses.entries()) {
+      await stage.evaluate((el, progress) => {
+        const sticky = el.querySelector(".rev-sticky");
+        const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+        scrollTo({ top: start + (el.offsetHeight - sticky.offsetHeight) * progress, behavior: "instant" });
+      }, progress);
+      await expect(stage).toHaveAttribute("data-rev-beat", String(beat));
+      await expect(stage.locator(".rev-steps button[aria-pressed='true']")).toHaveText(stepNames[beat]);
+      await expect(current).toHaveText(railLabel, { useInnerText: true });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    }
+    for (const [beat, name] of stepNames.entries()) {
+      await stage.getByRole("button", { name, exact: true }).click();
+      await expect(stage).toHaveAttribute("data-rev-beat", String(beat));
+    }
+  }
+
+  // Clicking Author ↑ jumps back above the flip into light mode!
+  await page.locator(".story-nav-author").click();
+  await expect(page).toHaveURL(/#chapter-workspace$/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
 for (const [width, reducedMotion] of [[1440, "reduce"], [390, "no-preference"]]) {
   test(`Workspace buttons switch beats without scrolling at ${width}px with motion set to ${reducedMotion}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -409,7 +536,7 @@ test("the story rail stays sticky and tracks the chapter at the reading line", a
   const nav = page.getByRole("navigation", { name: "Author sections" });
   const links = nav.getByRole("link");
   const current = nav.locator('[aria-current="location"]');
-  await expect(links).toHaveText(["Workspace", "Context", "Comments", "Sandbox", "Rewind", "Git & Sync"], { useInnerText: true });
+  await expect(links).toHaveText(["Workspace", "Context", "Comments", "Sandbox", "Git & Sync"], { useInnerText: true });
   await expect(current).toHaveText("Workspace", { useInnerText: true });
   await expect(nav).toHaveCSS("position", "sticky");
   const linkWidths = () => links.evaluateAll(items => items.map(link => link.getBoundingClientRect().width));
@@ -433,7 +560,7 @@ test("the story rail stays sticky and tracks the chapter at the reading line", a
   expect(Math.abs(navListCenter - 450)).toBeLessThan(60);
   expect(await linkWidths()).toEqual(initialWidths);
 
-  for (const [name, id] of [["Comments", "chapter-comments"], ["Git & Sync", "chapter-git"], ["Rewind", "chapter-rewind"]]) {
+  for (const [name, id] of [["Comments", "chapter-comments"], ["Git & Sync", "chapter-git"]]) {
     await nav.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await expect(current).toHaveText(name, { useInnerText: true });

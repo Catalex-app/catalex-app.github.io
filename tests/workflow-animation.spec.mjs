@@ -1,76 +1,75 @@
-import {test, expect} from '@playwright/test';
+import { test, expect } from "@playwright/test";
 
-for (const width of [1440, 390]) {
-  test(`workflow grows once and can replay at ${width}px`, async ({page}) => {
-    await page.setViewportSize({width, height: 1000});
-    await page.emulateMedia({reducedMotion: 'no-preference'});
-    await page.goto('./#main');
-    const figure = page.locator('.review-figure');
-    const replay = page.getByRole('button', {name: 'Replay workflow animation'});
-    await expect(figure).toHaveAttribute('data-flow-state', 'pending');
-    await expect(replay).toBeHidden();
-    await figure.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
-    await expect(figure).toHaveAttribute('data-flow-state', 'playing');
-    // Inspect real rendered keyframes without timing-sensitive screenshots.
-    const offsets = new Map();
-    for (const time of [800, 1000, 2250, 2400, 3800, 4600, 5100]) {
-      await figure.evaluate((el, time) => {
-        for (const animation of el.getAnimations({subtree: true})) {
-          animation.pause();
-          animation.currentTime = time;
-        }
-      }, time);
-      await expect(replay).toBeHidden();
-      offsets.set(time, await figure.locator('.flow-lines path').evaluateAll(paths => paths.map(path => parseFloat(getComputedStyle(path).strokeDashoffset))));
-      if (time >= 2250) await figure.screenshot({path: `output/workflow-${width}-${time}.png`});
-      if (time === 3800 || time === 4600) {
-        await expect(figure.locator('.review-gate')).toHaveCSS('background-color', time === 3800 ? 'rgb(255, 255, 255)' : 'rgb(22, 128, 76)');
-        await expect(figure.locator('.review-gate')).toHaveCSS('color', time === 3800 ? 'rgb(24, 24, 27)' : 'rgb(255, 255, 255)');
-        const remaining = offsets.get(time)[2];
-        expect(remaining).toBeCloseTo(await figure.locator('.accepted-line').evaluate(el => el.getTotalLength()), 2);
-      }
-    }
-    // Paths hold at the project and worktree nodes while their labels appear.
-    expect(offsets.get(800)[0]).toBeCloseTo(offsets.get(1000)[0], 2);
-    expect(offsets.get(2250)).toEqual(offsets.get(2400));
-    await expect(figure.locator('.review-gate')).toHaveCSS('opacity', '1');
-    expect(await figure.locator('.accepted-line').evaluate(el => parseFloat(getComputedStyle(el).strokeDashoffset))).toBeGreaterThan(0);
-    await figure.evaluate(el => el.getAnimations({subtree: true}).forEach(animation => animation.finish()));
-    await expect(figure).toHaveAttribute('data-flow-state', 'complete');
-    await expect(replay).toBeVisible();
-    await expect(figure.locator('.review-gate')).toHaveCSS('background-color', 'rgb(22, 128, 76)');
-    await expect(figure.locator('.review-gate')).toHaveCSS('color', 'rgb(255, 255, 255)');
-    await figure.screenshot({path: `output/workflow-${width}-complete.png`});
-    await replay.click();
-    await expect(figure).toHaveAttribute('data-flow-state', 'playing');
-    await expect(replay).toBeHidden();
-    await expect(figure.locator('.review-gate')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(figure.locator('.review-gate')).toHaveCSS('color', 'rgb(24, 24, 27)');
-    await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
-    await expect.poll(() => figure.evaluate(el => el.getAnimations({subtree: true}).every(a => a.playState === 'paused'))).toBe(true);
-    await figure.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
-    await expect(figure).toHaveAttribute('data-flow-state', 'complete', {timeout: 8500});
-    await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
-    await figure.evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
-    await expect(figure).toHaveAttribute('data-flow-state', 'complete');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  });
+const sandboxSteps = ["Worktree", "Review", "Accept"];
+
+async function expectSandboxBeat(stage, beat) {
+  await expect(stage).toHaveAttribute("data-sandbox-beat", String(beat));
+  const buttons = stage.locator(".sandbox-steps button");
+  for (let index = 0; index < sandboxSteps.length; index++) {
+    await expect(buttons.nth(index)).toHaveAttribute("aria-pressed", String(index === beat));
+  }
+  await expect(stage.locator(".sbx-layer-review")).toHaveCSS("opacity", beat === 1 ? "1" : "0");
+  await expect(stage.locator(".sbx-layer-accepted")).toHaveCSS("opacity", beat === 2 ? "1" : "0");
+  const gate = stage.locator(".review-gate");
+  if (beat === 1) {
+    await expect(gate).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(gate).toHaveCSS("color", "rgb(24, 24, 27)");
+  } else if (beat === 2) {
+    await expect(gate).toHaveCSS("background-color", "rgb(22, 128, 76)");
+    await expect(gate).toHaveCSS("color", "rgb(255, 255, 255)");
+  }
+  expect(await stage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 }
 
-test('reduced motion shows the full graph and stops an active replay', async ({page}) => {
-  await page.emulateMedia({reducedMotion: 'reduce'});
-  await page.goto('./#your-agent');
-  const figure = page.locator('.review-figure');
-  const replay = page.getByRole('button', {name: 'Replay workflow animation'});
-  await expect(figure).toHaveAttribute('data-flow-state', 'complete');
-  await expect(replay).toBeHidden();
-  await expect(figure.locator('.review-gate')).toHaveCSS('opacity', '1');
-  await expect(figure.locator('.accepted-line')).toHaveCSS('stroke-dasharray', 'none');
-  await page.emulateMedia({reducedMotion: 'no-preference'});
-  await replay.click();
-  await expect(figure).toHaveAttribute('data-flow-state', 'playing');
-  await page.emulateMedia({reducedMotion: 'reduce'});
-  await expect(figure).toHaveAttribute('data-flow-state', 'complete');
-  await expect(replay).toBeHidden();
-  expect(await figure.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
+test("desktop scroll and step buttons sync the Sandbox editor and worktree diagram with aligned bottoms", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./#your-agent");
+  await page.evaluate(() => document.fonts.ready);
+
+  const stage = page.locator("#your-agent");
+  const visual = stage.locator(".sandbox-visual-frame");
+  const figure = stage.locator(".review-figure");
+  await expect(stage.locator(".sandbox-sticky")).toHaveCSS("position", "sticky");
+
+  for (const [beat, progress] of [.04, .50, .94].entries()) {
+    await stage.evaluate((el, progress) => {
+      const sticky = el.querySelector(".sandbox-sticky");
+      const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+      scrollTo({ top: start + (el.offsetHeight - sticky.offsetHeight) * progress, behavior: "instant" });
+    }, progress);
+    await expectSandboxBeat(stage, beat);
+    const leftBox = await visual.boundingBox();
+    const rightBox = await figure.boundingBox();
+    // Both figures stay strictly bottom-aligned across every beat.
+    expect(Math.abs((leftBox.y + leftBox.height) - (rightBox.y + rightBox.height))).toBeLessThan(1.5);
+  }
+
+  for (const file of ["sandbox-worktree.jpg", "sandbox-review.jpg", "sandbox-accepted.jpg"]) {
+    const image = stage.locator(`img[src="./assets/${file}"]`);
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  }
+
+  for (const [beat, name] of sandboxSteps.entries()) {
+    await stage.getByRole("button", { name, exact: true }).click();
+    await expectSandboxBeat(stage, beat);
+  }
 });
+
+for (const [width, reducedMotion] of [[1440, "reduce"], [390, "no-preference"]]) {
+  test(`Sandbox buttons switch beats without scrolling at ${width}px with motion set to ${reducedMotion}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("./#your-agent");
+    await page.evaluate(() => document.fonts.ready);
+    const stage = page.locator("#your-agent");
+    await expect(stage.locator(".sandbox-sticky")).toHaveCSS("position", "static");
+    await stage.locator(".sandbox-steps").scrollIntoViewIfNeeded();
+    const initialScroll = await page.evaluate(() => scrollY);
+    for (const [beat, name] of sandboxSteps.entries()) {
+      await stage.getByRole("button", { name, exact: true }).click();
+      await expectSandboxBeat(stage, beat);
+      expect(await page.evaluate(() => scrollY)).toBe(initialScroll);
+    }
+  });
+}
