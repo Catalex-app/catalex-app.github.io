@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 const workspaceHeadings = [
-  "Two columns, at most.",
-  "Double-click to expand.",
-  "Option + double-click to pop out.",
+  "One focus at a time.",
+  "Deeper focus, temporarily.",
+  "Extra windows, when you want them.",
 ];
 const workspaceSteps = ["Two columns", "Expand", "Pop out"];
 
@@ -177,7 +177,7 @@ async function expectWorkspaceBeat(stage, beat) {
   await expect(stage.getByRole("heading")).toHaveText(workspaceHeadings[beat]);
   await expect(stage.locator(".workspace-steps button[aria-pressed='true']")).toHaveText(workspaceSteps[beat]);
   await expect(stage.locator(".workspace-beat-copy[data-active='true']")).toHaveCSS("opacity", "1");
-  await expect(stage.locator(".win-expanded")).toHaveCSS("opacity", beat === 0 ? "0" : "1");
+  await expect(stage.locator(".win-expanded")).toHaveCSS("opacity", beat === 1 ? "1" : "0");
   await expect(stage.locator(".workspace-popout-win")).toHaveCSS("opacity", beat === 2 ? "1" : "0");
   expect(await stage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 }
@@ -209,7 +209,7 @@ test("desktop scroll and step buttons drive the sticky Workspace stage", async (
     expect(Math.abs(y - windowTop)).toBeLessThan(1);
   }
 
-  for (const file of ["workspace-expanded.jpg", "workspace-popout-pdf.jpg"]) {
+  for (const file of ["workspace-expanded.jpg", "workspace-popout-editor.jpg"]) {
     const image = stage.locator(`img[src="./assets/${file}"]`);
     await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
   }
@@ -229,6 +229,159 @@ test("desktop scroll and step buttons drive the sticky Workspace stage", async (
   await page.locator("#chapter-context").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
   await expect(current).toHaveText("Context", { useInnerText: true });
 });
+
+const contextSteps = ["Providers", "Select", "PDF tools"];
+const contextHeadings = [
+  "Bring the agent you already use.",
+  "Source and PDF, right in context.",
+  "An agent that actually sees the page.",
+];
+
+async function expectContextBeat(stage, beat) {
+  await expect(stage).toHaveAttribute("data-context-beat", String(beat));
+  const buttons = stage.locator(".context-steps button");
+  const copies = stage.locator(".context-beat-copy");
+  for (let index = 0; index < contextSteps.length; index++) {
+    await expect(buttons.nth(index)).toHaveAttribute("aria-pressed", String(index === beat));
+    await expect(copies.nth(index)).toHaveAttribute("data-active", String(index === beat));
+    await expect(copies.nth(index)).toHaveAttribute("aria-hidden", String(index !== beat));
+  }
+  await expect(stage.locator(".ctx-layer-tools")).toHaveCSS("opacity", beat === 2 ? "1" : "0");
+  expect(await stage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+}
+
+test("desktop scroll and step buttons drive the sticky Context stage", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./#chapter-context");
+  await page.evaluate(() => document.fonts.ready);
+  const stage = page.locator("#chapter-context");
+  const viewport = stage.locator(".context-viewport");
+  const nav = page.getByRole("navigation", { name: "Author sections" });
+  const current = nav.locator('[aria-current="location"]');
+  await expect(stage.locator(".context-beat-copy h3")).toHaveText(contextHeadings);
+  await expect(stage.locator(".context-sticky")).toHaveCSS("position", "sticky");
+
+  let windowTop;
+  for (const [beat, progress] of [.04, .5, .94].entries()) {
+    await stage.evaluate((el, progress) => {
+      const sticky = el.querySelector(".context-sticky");
+      const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+      scrollTo({ top: start + (el.offsetHeight - sticky.offsetHeight) * progress, behavior: "instant" });
+    }, progress);
+    await expectContextBeat(stage, beat);
+    await expect(current).toHaveText("Context", { useInnerText: true });
+    const {y} = await viewport.boundingBox();
+    windowTop ??= y;
+    expect(Math.abs(y - windowTop)).toBeLessThan(1);
+  }
+
+  for (const file of ["context-duet.jpg", "context-select.jpg", "context-pdf-tools.jpg"]) {
+    const image = stage.locator(`img[src="./assets/${file}"]`);
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  }
+
+  await stage.getByRole("button", { name: "Providers" }).click();
+  await expectContextBeat(stage, 0);
+  await stage.getByRole("button", { name: "Select" }).click();
+  await expectContextBeat(stage, 1);
+  await stage.getByRole("button", { name: "PDF tools" }).click();
+  await expectContextBeat(stage, 2);
+});
+
+for (const [width, reducedMotion] of [[1440, "reduce"], [390, "no-preference"]]) {
+  test(`Context buttons switch beats without scrolling at ${width}px with motion set to ${reducedMotion}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("./#chapter-context");
+    await page.evaluate(() => document.fonts.ready);
+    const stage = page.locator("#chapter-context");
+    await expect(stage.locator(".context-sticky")).toHaveCSS("position", "static");
+    await stage.locator(".context-steps").scrollIntoViewIfNeeded();
+    const initialScroll = await page.evaluate(() => scrollY);
+    for (const [beat, name] of contextSteps.entries()) {
+      await stage.getByRole("button", { name, exact: true }).click();
+      await expectContextBeat(stage, beat);
+      expect(await page.evaluate(() => scrollY)).toBe(initialScroll);
+    }
+  });
+}
+
+const commentsSteps = ["Highlight", "Your comments", "Agent comments"];
+const commentsHeadings = [
+  "Highlight anywhere, synced to the PDF.",
+  "Comment in place, or send to chat.",
+  "Agent review, right in the margin.",
+];
+
+async function expectCommentsBeat(stage, beat) {
+  await expect(stage).toHaveAttribute("data-comments-beat", String(beat));
+  const buttons = stage.locator(".comments-steps button");
+  const copies = stage.locator(".comments-beat-copy");
+  for (let index = 0; index < commentsSteps.length; index++) {
+    await expect(buttons.nth(index)).toHaveAttribute("aria-pressed", String(index === beat));
+    await expect(copies.nth(index)).toHaveAttribute("data-active", String(index === beat));
+    await expect(copies.nth(index)).toHaveAttribute("aria-hidden", String(index !== beat));
+  }
+  await expect(stage.locator(".cmt-layer-user")).toHaveCSS("opacity", beat === 1 ? "1" : "0");
+  await expect(stage.locator(".cmt-layer-agent")).toHaveCSS("opacity", beat === 2 ? "1" : "0");
+  expect(await stage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+}
+
+test("desktop scroll and step buttons drive the sticky Comments stage", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./#chapter-comments");
+  await page.evaluate(() => document.fonts.ready);
+  const stage = page.locator("#chapter-comments");
+  const viewport = stage.locator(".comments-viewport");
+  const nav = page.getByRole("navigation", { name: "Author sections" });
+  const current = nav.locator('[aria-current="location"]');
+  await expect(stage.locator(".comments-beat-copy h3")).toHaveText(commentsHeadings);
+  await expect(stage.locator(".comments-sticky")).toHaveCSS("position", "sticky");
+
+  let windowTop;
+  for (const [beat, progress] of [.04, .5, .94].entries()) {
+    await stage.evaluate((el, progress) => {
+      const sticky = el.querySelector(".comments-sticky");
+      const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+      scrollTo({ top: start + (el.offsetHeight - sticky.offsetHeight) * progress, behavior: "instant" });
+    }, progress);
+    await expectCommentsBeat(stage, beat);
+    await expect(current).toHaveText("Comments", { useInnerText: true });
+    const {y} = await viewport.boundingBox();
+    windowTop ??= y;
+    expect(Math.abs(y - windowTop)).toBeLessThan(1);
+  }
+
+  for (const file of ["comments-highlight.jpg", "comments-user.jpg", "comments-agent.jpg"]) {
+    const image = stage.locator(`img[src="./assets/${file}"]`);
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  }
+
+  for (const [beat, name] of commentsSteps.entries()) {
+    await stage.getByRole("button", { name, exact: true }).click();
+    await expectCommentsBeat(stage, beat);
+  }
+});
+
+for (const [width, reducedMotion] of [[1440, "reduce"], [390, "no-preference"]]) {
+  test(`Comments buttons switch beats without scrolling at ${width}px with motion set to ${reducedMotion}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("./#chapter-comments");
+    await page.evaluate(() => document.fonts.ready);
+    const stage = page.locator("#chapter-comments");
+    await expect(stage.locator(".comments-sticky")).toHaveCSS("position", "static");
+    await stage.locator(".comments-steps").scrollIntoViewIfNeeded();
+    const initialScroll = await page.evaluate(() => scrollY);
+    for (const [beat, name] of commentsSteps.entries()) {
+      await stage.getByRole("button", { name, exact: true }).click();
+      await expectCommentsBeat(stage, beat);
+      expect(await page.evaluate(() => scrollY)).toBe(initialScroll);
+    }
+  });
+}
 
 for (const [width, reducedMotion] of [[1440, "reduce"], [390, "no-preference"]]) {
   test(`Workspace buttons switch beats without scrolling at ${width}px with motion set to ${reducedMotion}`, async ({ page }) => {
@@ -284,14 +437,14 @@ test("the story rail stays sticky and tracks the chapter at the reading line", a
     await nav.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await expect(current).toHaveText(name, { useInnerText: true });
-    await expect(page.locator(`#${id} h3`)).toBeInViewport();
+    await expect(page.locator(`#${id} [data-active="true"] h3, #${id} > .story-copy h3`)).toBeInViewport();
     expect(await linkWidths()).toEqual(initialWidths);
   }
 
   await page.locator('.glance-card[href="#chapter-context"]').click();
   await expect(page).toHaveURL(/#chapter-context$/);
   await expect(current).toHaveText("Context", { useInnerText: true });
-  await expect(page.locator("#chapter-context h3")).toBeInViewport();
+  await expect(page.locator('#chapter-context [data-active="true"] h3')).toBeInViewport();
   expect(await linkWidths()).toEqual(initialWidths);
 });
 
@@ -314,7 +467,6 @@ for (const [name, selector] of [["glance card", ".glance-card-reviewer"], ["stor
     await page.locator(selector).click();
     await expect(page).toHaveURL(/#reviewer$/);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(page.locator('.role-nav [aria-current="true"]')).toHaveText("Reviewer");
     await expect.poll(() => stage.evaluate(el =>
       -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight)
     )).toBeCloseTo(.9, 2);

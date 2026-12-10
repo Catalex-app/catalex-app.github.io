@@ -1,14 +1,12 @@
 import { test, expect } from "@playwright/test";
 
-const roleNav = page => page.getByRole("navigation", {name:"Workspace roles"});
 const flipStage = page => page.locator(".flip-stage");
 
 async function expectRole(page, role) {
   const dark = role === "Reviewer";
   await expect(page.locator("html")).toHaveAttribute("data-theme", dark ? "dark" : "light");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", dark ? "#09090b" : "#ffffff");
-  await expect(page.locator("body")).toHaveCSS("background-color", dark ? "rgb(9, 9, 11)" : "rgb(255, 255, 255)");
-  await expect(roleNav(page).locator('[aria-current="true"]')).toHaveText(role);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", dark ? "#141316" : "#ffffff");
+  await expect(page.locator("body")).toHaveCSS("background-color", dark ? "rgb(20, 19, 22)" : "rgb(255, 255, 255)");
 }
 
 async function expectWelcome(page) {
@@ -16,7 +14,7 @@ async function expectWelcome(page) {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(page.locator(".role-nav")).toBeHidden();
+  await expect(page.locator(".role-nav")).toHaveCount(0);
   const reaction = page.getByRole("img", {
     name:"Human research plus agent collaboration, catalyzed by Catalex, produces a research paper.",
   });
@@ -42,7 +40,7 @@ const scrollStage = (page, fraction) => flipStage(page).evaluate((stage, fractio
 }, fraction);
 
 for (const width of [1440, 768, 760, 390, 320]) {
-  test(`Author navigation appears after Welcome and fits at ${width}px`, async ({page}) => {
+  test(`Main header stays clean without role pill and fits at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height:900});
     await page.goto("./?playIntro=0#top");
     await expectWelcome(page);
@@ -52,20 +50,10 @@ for (const width of [1440, 768, 760, 390, 320]) {
     const welcomeHeader = await header.boundingBox();
     await page.getByRole("button", {name:"Scroll down to learn more"}).click();
     await expect(page.locator("html")).toHaveAttribute("data-intro", "complete");
-    await expect(roleNav(page)).toBeVisible();
-    await expect(roleNav(page)).toHaveCSS("opacity", "1");
+    await expect(page.locator(".role-nav")).toHaveCount(0);
     await expectRole(page, "Author");
-
-    const pill = await roleNav(page).boundingBox();
     const bar = await header.boundingBox();
-    expect(Math.abs(pill.y + pill.height / 2 - bar.y - bar.height / 2)).toBeLessThan(1);
-    const left = await header.locator(width > 760 ? ".header-changelog" : ".header-identity").boundingBox();
-    const actions = await header.locator(".header-actions").boundingBox();
-    expect(pill.x).toBeGreaterThan(left.x + left.width);
-    expect(pill.x + pill.width).toBeLessThan(actions.x);
-    if (width === 1440) {
-      expect(Math.abs(pill.x + pill.width / 2 - bar.x - bar.width / 2)).toBeLessThan(1);
-    } else if (width <= 760) {
+    if (width <= 760) {
       expect(bar.height).toBe(60);
       expect(bar).toEqual(welcomeHeader);
       expect(await mark.boundingBox()).toEqual(welcomeMark);
@@ -127,10 +115,10 @@ test("the sticky window keeps its aspect ratio and fits a short viewport", async
   expect(title.y).toBeGreaterThan(header.y + header.height);
 });
 
-test("role links settle the flip and the two final sections stay dark", async ({page}) => {
+test("Reviewer jump settles the flip and the two final sections stay dark", async ({page}) => {
   await page.goto("./#main");
   const historyLength = await page.evaluate(() => history.length);
-  await roleNav(page).getByRole("link", {name:"Reviewer"}).click();
+  await page.locator(".glance-card-reviewer").click();
   await expect(page).toHaveURL(/#reviewer$/);
   await expect.poll(() => progress(page)).toBeCloseTo(.90, 2);
   await expect.poll(() => angle(page)).toBeCloseTo(180, 1);
@@ -141,17 +129,12 @@ test("role links settle the flip and the two final sections stay dark", async ({
   await expect(overview.locator(".reviewer-card")).toHaveCount(4);
   await expect(overview.getByRole("heading", {name:"Built for the other side of peer review."})).toBeAttached();
   await overview.scrollIntoViewIfNeeded();
-  await expect(overview).toHaveCSS("background-color", "rgb(9, 9, 11)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 19, 22)");
   await expect(page.locator("#main > section").last()).toHaveAttribute("id", "for-researchers");
   const title = research.getByRole("heading", {name:"Built for researchers, by researchers."});
   await title.scrollIntoViewIfNeeded();
   await expect(title).toBeInViewport();
-  await expect(research).toHaveCSS("background-color", "rgb(9, 9, 11)");
-
-  await roleNav(page).getByRole("link", {name:"Author"}).click();
-  await expect(page).toHaveURL(/#main$/);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  await expectRole(page, "Author");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 19, 22)");
   expect(await page.evaluate(() => history.length)).toBe(historyLength);
 });
 
@@ -205,13 +188,13 @@ test("reduced motion leaves a flat Reviewer window and switches at 55 percent", 
   await placeSection(.56);
   await expectRole(page, "Author");
 
-  await roleNav(page).getByRole("link", {name:"Reviewer"}).click();
+  await page.locator(".glance-card-reviewer").click();
   await expect(page).toHaveURL(/#reviewer$/);
   await expectRole(page, "Reviewer");
   expect(await section.evaluate(el => Math.abs(
     el.getBoundingClientRect().top - document.querySelector(".site-header").getBoundingClientRect().bottom - 12
   ))).toBeLessThan(1);
-  await roleNav(page).getByRole("link", {name:"Author"}).click();
+  await page.evaluate(() => scrollTo({top: 0, behavior: "instant"}));
   await expectRole(page, "Author");
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });

@@ -134,14 +134,24 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     // Trim the artwork’s outer whitespace so its visible height aligns with the name.
     reaction.querySelector(".catalyst-cat").src = new URL("./assets/cat-leaf-mark.svg", import.meta.url).href;
     const captionHome = document.querySelector(".hero-caption");
-    caption = captionHome.cloneNode(false);
-    caption.classList.add("terminal-caption");
-    caption.append(document.createElement("span"));
-    caption.firstElementChild.textContent = "A LaTeX workspace for you and your agent.";
     if (captionHome.children.length > 1) captionHome.firstElementChild.remove();
-    const description = document.createElement("div");
-    description.className = "welcome-description";
-    description.append(caption);
+    const interactiveTerms = [...reaction.querySelectorAll(".reactant[data-chip]")];
+    const toggleTerm = term => {
+      if (root.dataset.intro !== "ready" || entering || finished) return;
+      const next = term.dataset.revealed !== "true";
+      term.dataset.revealed = String(next);
+      term.setAttribute("aria-pressed", String(next));
+    };
+    for (const term of interactiveTerms) {
+      term.dataset.revealed = "false";
+      term.addEventListener("click", () => toggleTerm(term), options);
+      term.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggleTerm(term);
+        }
+      }, options);
+    }
     const result = document.createElement("div");
     result.className = "terminal-result";
     result.setAttribute("aria-hidden", "true");
@@ -160,7 +170,7 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     progress.setAttribute("aria-hidden", "true");
     learnMore.append(progress);
     learnMore.disabled = true;
-    result.append(formulaFrame, description, actions, learnMore);
+    result.append(formulaFrame, actions, learnMore);
 
     const terminal = document.createElement("div");
     terminal.className = "terminal-view";
@@ -379,9 +389,9 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       const fullFormula = formulaLayout(stageWidth);
       const splitFormula = sideBySide ? formulaLayout(columnWidth) : fullFormula;
       const smallCodeFont = short || innerWidth < 360 ? 12 : innerWidth < 600 ? 14 : null;
-      const fullCode = codeLayout(stageWidth,smallCodeFont ?? 20);
-      const splitCode = codeLayout(sideBySide ? columnWidth : fullCode.width,smallCodeFont ?? 18);
-      const splitGap = short ? 16 : compact ? 20 : 36;
+      const fullCode = codeLayout(stageWidth,smallCodeFont ?? 19);
+      const splitCode = codeLayout(sideBySide ? columnWidth : fullCode.width,smallCodeFont ?? 17);
+      const splitGap = short ? 16 : compact ? 20 : 32;
       // Reserve the tallest layout once, so controls and actions stay anchored in every mode.
       const splitHeight = sideBySide ? Math.max(splitCode.height,splitFormula.height) : splitCode.height+splitGap+splitFormula.height;
       const stageHeight = Math.max(fullCode.height,fullFormula.height,splitHeight);
@@ -392,10 +402,9 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       scene.style.setProperty("--formula-scale",scale);
       Object.assign(formulaFrame.style,{width:`${selectedFormula.width}px`,height:`${reaction.offsetHeight*scale}px`});
       Object.assign(codePanel.style,{width:`${codeWidth}px`,fontSize:`${codeFont}px`,height:`${codeHeight}px`});
-      const controlsGap = short ? 16 : compact ? innerWidth < 360 ? 24 : 28 : 48;
-      const actionsGap = short ? 16 : compact ? innerWidth < 360 ? 24 : 32 : 60;
-      const descriptionGap = short ? 10 : compact ? 12 : 16;
-      const height = viewControls.offsetHeight+controlsGap+stageHeight+actionsGap+description.offsetHeight+descriptionGap+actions.offsetHeight;
+      const controlsGap = short ? 14 : compact ? innerWidth < 360 ? 20 : 24 : 28;
+      const actionsGap = short ? 14 : compact ? innerWidth < 360 ? 22 : 26 : 36;
+      const height = viewControls.offsetHeight+controlsGap+stageHeight+actionsGap+actions.offsetHeight;
       const groupTop = Math.min((innerHeight-height)/2,learnMore.getBoundingClientRect().top-(short ? 12 : 24)-height);
       viewControls.style.top = `${groupTop}px`;
       const stageTop = groupTop+viewControls.offsetHeight+controlsGap;
@@ -404,9 +413,7 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       const formulaX = horizontal ? (innerWidth-stageWidth)/2+columnWidth+32+columnWidth/2 : innerWidth/2;
       const formulaY = viewMode === "split" && !horizontal ? stageTop+(stageHeight-splitHeight)/2+codeHeight+splitGap+above : stageTop+(stageHeight-formulaHeight)/2+above;
       Object.assign(formulaFrame.style,{left:`${formulaX}px`,top:`${formulaY}px`});
-      const descriptionTop = stageTop+stageHeight+actionsGap;
-      description.style.top = `${descriptionTop}px`;
-      scene.style.setProperty("--actions-y", `${descriptionTop+description.offsetHeight+descriptionGap}px`);
+      scene.style.setProperty("--actions-y", `${stageTop+stageHeight+actionsGap}px`);
       // Compile, cursor landing, and reveal all follow the final Welcome brand position.
       const box = brand.getBoundingClientRect();
       compilePoint = {x:box.left+box.width/2,y:box.top+box.height/2,width:Math.max(112,box.width),height:Math.max(44,box.height+12)};
@@ -417,7 +424,13 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     function changeView(nextMode) {
       if (nextMode === viewMode || root.dataset.intro !== "ready" || entering || finished) return;
       const previousMode = viewMode;
-      const elements = [viewControls,formulaFrame,codePanel,description,actions];
+      const elements = [viewControls,formulaFrame,codePanel,actions];
+      if (nextMode === "code") {
+        for (const term of interactiveTerms) {
+          term.dataset.revealed = "false";
+          term.setAttribute("aria-pressed", "false");
+        }
+      }
       const before = elements.map(element => ({box:element.getBoundingClientRect(),opacity:getComputedStyle(element).opacity}));
       const oldScale = getComputedStyle(reaction).transform;
       const oldCodeFont = getComputedStyle(codePanel).fontSize;
@@ -527,6 +540,12 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       result.style.clipPath = "none";
       result.removeAttribute("aria-hidden");
       scene.classList.add("is-revealing", "is-ready");
+      for (const term of interactiveTerms) {
+        term.setAttribute("role", "button");
+        term.tabIndex = 0;
+        term.setAttribute("aria-pressed", term.dataset.revealed === "true" ? "true" : "false");
+        term.removeAttribute("aria-hidden");
+      }
       measure();
       applyView();
       viewControls.inert = false;
@@ -732,7 +751,7 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
         const targetStyle = getComputedStyle(target);
         const appearance = s => ({backgroundColor:s.backgroundColor, borderColor:s.borderColor, borderRadius:s.borderRadius, color:s.color});
         return {button, target, from:button.getBoundingClientRect(), to:target.getBoundingClientRect(),
-          start:{...appearance(style), borderColor:style.backgroundColor}, end:appearance(targetStyle), font:style.font, gap:style.gap,
+          start:appearance(style), end:appearance(targetStyle), font:style.font, gap:style.gap,
           iconSize:button.querySelector("svg").getBoundingClientRect().width,
           targetIconSize:target.querySelector("svg").getBoundingClientRect().width,
           targetFont:targetStyle.font, targetGap:targetStyle.gap};

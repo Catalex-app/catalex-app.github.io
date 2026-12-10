@@ -62,7 +62,7 @@ function setPageTheme(isDark) {
   const theme = isDark ? "dark" : "light";
   if (root.dataset.theme === theme) return;
   root.dataset.theme = theme;
-  themeColor.content = isDark ? "#09090b" : "#ffffff";
+  themeColor.content = isDark ? "#141316" : "#ffffff";
 }
 
 function showWelcome(options) {
@@ -74,18 +74,14 @@ function showWelcome(options) {
 
 function setupFlipSection() {
   const section = document.querySelector("#reviewer");
-  const navigation = document.querySelector(".role-nav");
-  if (!section || !navigation) return;
+  if (!section) return;
 
   const stage = section.querySelector(".flip-stage");
-  const header = navigation.closest(".site-header");
-  const authorLink = navigation.querySelector('[data-role-link="author"]');
-  const reviewerLink = navigation.querySelector('[data-role-link="reviewer"]');
+  const header = document.querySelector(".site-header");
   const front = section.querySelectorAll(".flip-copy-front, .flip-face-front");
   const back = section.querySelectorAll(".flip-copy-back, .flip-face-back");
   const clamp = value => Math.min(1, Math.max(0, value));
   const runway = () => Math.max(1, stage.offsetHeight - innerHeight);
-  let activeLink = authorLink;
   let previousProgress;
   let showingBack;
   let frame = 0;
@@ -123,12 +119,6 @@ function setupFlipSection() {
 
     const isDark = root.dataset.intro === "complete" && pastMidpoint;
     setPageTheme(isDark);
-    const nextLink = isDark ? reviewerLink : authorLink;
-    if (nextLink !== activeLink) {
-      activeLink.removeAttribute("aria-current");
-      nextLink.setAttribute("aria-current", "true");
-      activeLink = nextLink;
-    }
   }
 
   function scheduleUpdate() {
@@ -141,7 +131,7 @@ function setupFlipSection() {
 
   function scrollToReviewer(behavior) {
     const top = reducedMotion.matches
-      ? scrollY + section.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12
+      ? scrollY + section.getBoundingClientRect().top - (header?.getBoundingClientRect().bottom ?? 80) - 12
       : scrollY + stage.getBoundingClientRect().top + runway() * .90;
     scrollTo({top, behavior});
     scheduleUpdate();
@@ -152,14 +142,11 @@ function setupFlipSection() {
   }
 
   document.addEventListener("click", event => {
-    const trigger = event.target.closest('.role-nav [data-role-link], [data-role-jump="reviewer"]');
+    const trigger = event.target.closest('[data-role-jump="reviewer"]');
     if (!trigger || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = trigger.dataset.roleJump === "reviewer" ? reviewerLink : trigger;
     event.preventDefault();
-    history.replaceState(history.state, "", link.hash);
-    const behavior = reducedMotion.matches ? "instant" : "smooth";
-    if (link === reviewerLink) scrollToReviewer(behavior);
-    else scrollTo({top:0, behavior});
+    history.replaceState(history.state, "", "#reviewer");
+    scrollToReviewer(reducedMotion.matches ? "instant" : "smooth");
   });
 
   addEventListener("scroll", scheduleUpdate, {passive:true});
@@ -485,37 +472,49 @@ function setupWorkspaceStage() {
   const split = stage.querySelector(".win-split");
   const expanded = stage.querySelector(".win-expanded");
   const popout = stage.querySelector(".workspace-popout-win");
+  const cueExpand = stage.querySelector(".ws-tap-expand");
+  const cuePopout = stage.querySelector(".ws-tap-popout");
   const steps = stage.querySelector(".workspace-steps");
   const buttons = steps.querySelectorAll("button");
   const scrollStage = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)");
-  const stops = [.04, .48, .95];
+  const stops = [0, .50, 1];
   let frame = 0;
+  let cueAnim = null;
 
   const clamp01 = value => Math.max(0, Math.min(1, value));
-  const ease = t => t * t * (3 - 2 * t);
 
-  function setMotion(expand, pop, breathe = 0) {
-    stage.style.setProperty("--ws-expand", expand.toFixed(4));
-    stage.style.setProperty("--ws-pop", pop.toFixed(4));
-    stage.style.setProperty("--ws-breathe", breathe.toFixed(4));
+  function pulseCue(el) {
+    if (!el || reducedMotion.matches) return;
+    cueAnim?.cancel();
+    cueAnim = el.animate(
+      [
+        {opacity: 0, transform: "translate(-50%, -50%) scale(.82)"},
+        {opacity: 1, transform: "translate(-50%, -50%) scale(1)", offset: .22},
+        {opacity: 1, transform: "translate(-50%, -50%) scale(1)", offset: .68},
+        {opacity: 0, transform: "translate(-50%, -50%) scale(.96)"},
+      ],
+      {duration: 820, easing: "ease-out", fill: "none"},
+    );
   }
 
-  function setBeat(beat, syncMotion = false) {
+  function setBeat(beat) {
     const state = String(beat);
-    if (syncMotion) {
-      setMotion(beat >= 1 ? 1 : 0, beat === 2 ? 1 : 0, 0);
-    }
-    if (stage.dataset.workspaceBeat === state) return;
+    const prev = stage.dataset.workspaceBeat;
+    if (prev === state) return;
     stage.dataset.workspaceBeat = state;
+    steps.style.setProperty("--ws-thumb", state);
     copies.forEach(copy => {
       const active = copy.dataset.beat === state;
       copy.dataset.active = active;
       copy.setAttribute("aria-hidden", String(!active));
     });
     buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
-    split.setAttribute("aria-hidden", String(beat !== 0));
-    expanded.setAttribute("aria-hidden", String(beat === 0));
+    split.setAttribute("aria-hidden", String(beat === 1));
+    expanded.setAttribute("aria-hidden", String(beat !== 1));
     popout.setAttribute("aria-hidden", String(beat !== 2));
+    if (prev === "0" && state === "1") pulseCue(cueExpand);
+    else if (prev === "1" && state === "2") pulseCue(cuePopout);
+    else cueAnim?.cancel();
   }
 
   function scrollRange() {
@@ -526,18 +525,10 @@ function setupWorkspaceStage() {
 
   function update() {
     frame = 0;
-    if (!scrollStage.matches) {
-      const current = Number(stage.dataset.workspaceBeat ?? 0);
-      setMotion(current >= 1 ? 1 : 0, current === 2 ? 1 : 0, 0);
-      return;
-    }
+    if (!scrollStage.matches) return;
     const {start, distance} = scrollRange();
     const progress = clamp01((scrollY - start) / distance);
-    const expand = ease(clamp01((progress - .20) / .24));
-    const pop = ease(clamp01((progress - .56) / .32));
-    const breathe = Math.sin(expand * Math.PI);
-    setMotion(expand, pop, breathe);
-    setBeat(progress < .32 ? 0 : progress < .68 ? 1 : 2);
+    setBeat(progress < .34 ? 0 : progress < .67 ? 1 : 2);
   }
 
   function scheduleUpdate() {
@@ -546,14 +537,14 @@ function setupWorkspaceStage() {
 
   buttons.forEach((button, beat) => button.addEventListener("click", () => {
     if (!scrollStage.matches) {
-      setBeat(beat, true);
+      setBeat(beat);
       return;
     }
     const {start, distance} = scrollRange();
     scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
   }));
 
-  setBeat(0, true);
+  setBeat(0);
   steps.hidden = false;
   addEventListener("scroll", scheduleUpdate, {passive: true});
   addEventListener("resize", scheduleUpdate);
@@ -562,6 +553,146 @@ function setupWorkspaceStage() {
   Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
   update();
 }
+
+function setupContextStage() {
+  const stage = document.querySelector(".context-stage");
+  const sticky = stage?.querySelector(".context-sticky");
+  const steps = stage?.querySelector(".context-steps");
+  if (!stage || !sticky || !steps) return;
+  const copies = [...stage.querySelectorAll(".context-beat-copy")];
+  const buttons = [...steps.querySelectorAll("button")];
+  const duetImg = stage.querySelector(".ctx-layer-duet");
+  const selectImg = stage.querySelector(".ctx-layer-select");
+  const toolsImg = stage.querySelector(".ctx-layer-tools");
+  const scrollStage = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)");
+  const stops = [0, .50, 1];
+  let frame = 0;
+
+  const clamp01 = value => Math.max(0, Math.min(1, value));
+
+  function setBeat(beat) {
+    const state = String(beat);
+    if (stage.dataset.contextBeat === state) return;
+    stage.dataset.contextBeat = state;
+    steps.style.setProperty("--ctx-thumb", state);
+    copies.forEach(copy => {
+      const active = copy.dataset.beat === state;
+      copy.dataset.active = active;
+      copy.setAttribute("aria-hidden", String(!active));
+    });
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
+    duetImg?.setAttribute("aria-hidden", String(beat !== 0));
+    selectImg?.setAttribute("aria-hidden", String(beat !== 1));
+    toolsImg?.setAttribute("aria-hidden", String(beat !== 2));
+  }
+
+  function scrollRange() {
+    const start = scrollY + stage.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+    const distance = Math.max(1, stage.offsetHeight - sticky.offsetHeight);
+    return {start, distance};
+  }
+
+  function update() {
+    frame = 0;
+    if (!scrollStage.matches) return;
+    const {start, distance} = scrollRange();
+    const progress = clamp01((scrollY - start) / distance);
+    setBeat(progress < .34 ? 0 : progress < .67 ? 1 : 2);
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  buttons.forEach((button, beat) => button.addEventListener("click", () => {
+    if (!scrollStage.matches) {
+      setBeat(beat);
+      return;
+    }
+    const {start, distance} = scrollRange();
+    scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
+  }));
+
+  setBeat(0);
+  steps.hidden = false;
+  addEventListener("scroll", scheduleUpdate, {passive: true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  scrollStage.addEventListener("change", scheduleUpdate);
+  Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+  update();
+}
+setupContextStage();
+
+function setupCommentsStage() {
+  const stage = document.querySelector(".comments-stage");
+  const sticky = stage?.querySelector(".comments-sticky");
+  const steps = stage?.querySelector(".comments-steps");
+  if (!stage || !sticky || !steps) return;
+  const copies = [...stage.querySelectorAll(".comments-beat-copy")];
+  const buttons = [...steps.querySelectorAll("button")];
+  const highlightImg = stage.querySelector(".cmt-layer-highlight");
+  const userImg = stage.querySelector(".cmt-layer-user");
+  const agentImg = stage.querySelector(".cmt-layer-agent");
+  const scrollStage = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)");
+  const stops = [0, .50, 1];
+  let frame = 0;
+
+  const clamp01 = value => Math.max(0, Math.min(1, value));
+
+  function setBeat(beat) {
+    const state = String(beat);
+    if (stage.dataset.commentsBeat === state) return;
+    stage.dataset.commentsBeat = state;
+    steps.style.setProperty("--cmt-thumb", state);
+    copies.forEach(copy => {
+      const active = copy.dataset.beat === state;
+      copy.dataset.active = active;
+      copy.setAttribute("aria-hidden", String(!active));
+    });
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
+    highlightImg?.setAttribute("aria-hidden", String(beat !== 0));
+    userImg?.setAttribute("aria-hidden", String(beat !== 1));
+    agentImg?.setAttribute("aria-hidden", String(beat !== 2));
+  }
+
+  function scrollRange() {
+    const start = scrollY + stage.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+    const distance = Math.max(1, stage.offsetHeight - sticky.offsetHeight);
+    return {start, distance};
+  }
+
+  function update() {
+    frame = 0;
+    if (!scrollStage.matches) return;
+    const {start, distance} = scrollRange();
+    const progress = clamp01((scrollY - start) / distance);
+    setBeat(progress < .34 ? 0 : progress < .67 ? 1 : 2);
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  buttons.forEach((button, beat) => button.addEventListener("click", () => {
+    if (!scrollStage.matches) {
+      setBeat(beat);
+      return;
+    }
+    const {start, distance} = scrollRange();
+    scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
+  }));
+
+  setBeat(0);
+  steps.hidden = false;
+  addEventListener("scroll", scheduleUpdate, {passive: true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  scrollStage.addEventListener("change", scheduleUpdate);
+  Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+  update();
+}
+setupCommentsStage();
 
 function setupStoryScrollChoreography() {
   const stages = [...document.querySelectorAll("[data-scroll-glide]")];
@@ -605,7 +736,7 @@ function setupScrollReveals() {
   if (reducedMotion.matches || !("IntersectionObserver" in window)) return;
   const groups = [
     ["#highlights .glance-card", 0],
-    [".story-chapter .story-copy:not(.workspace-copy-stack)", 0],
+    [".story-chapter .story-copy:not(.workspace-copy-stack):not(.context-copy-stack):not(.comments-copy-stack)", 0],
     [".agent-figures", 70],
     ["#reviewer-overview .reviewer-card", 0],
     ["#research-title", 0],

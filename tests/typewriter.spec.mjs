@@ -34,13 +34,11 @@ for(const [width,height] of [[1440,1000],[390,844],[844,390],[320,568]]) {
       await expect(scene.getByRole("button",{name,exact:true})).toHaveAttribute("aria-pressed","true");
       const geometry=await page.evaluate(()=>{
         const box=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}};
-        return {source:box(".welcome-code"),formula:box(".terminal-formula"),brand:box(".catalyst-brand"),controls:box(".welcome-views"),actions:box(".terminal-actions"),description:box(".welcome-description"),caption:box(".terminal-caption"),hint:box(".terminal-scroll"),overflow:document.documentElement.scrollWidth>innerWidth};
+        return {source:box(".welcome-code"),formula:box(".terminal-formula"),brand:box(".catalyst-brand"),controls:box(".welcome-views"),actions:box(".terminal-actions"),hint:box(".terminal-scroll"),overflow:document.documentElement.scrollWidth>innerWidth};
       });
       expect(geometry.controls.top).toBeGreaterThan(0);
       expect(Math.abs(geometry.controls.top-anchors[0])).toBeLessThan(.5);
       expect(Math.abs(geometry.actions.top-anchors[1])).toBeLessThan(.5);
-      expect(geometry.description.top).toBeGreaterThan(0);
-      expect(geometry.caption.bottom).toBeLessThan(geometry.actions.top-8);
       expect(geometry.actions.bottom).toBeLessThan(geometry.hint.top-8);
       const center=(geometry.controls.top+geometry.actions.bottom)/2;
       expect(center).toBeLessThanOrEqual(height/2+1);
@@ -93,28 +91,32 @@ test("Welcome view controls support rapid keyboard changes, resize, reduced moti
 });
 
 for(const [width,height] of [[1440,1000],[390,844],[844,390]]) {
-  test(`Welcome preview groups its small product description with Download at ${width}px`, async({page})=>{
+  test(`Welcome stays minimal, equalizes desktop buttons, and toggles rectangular formula cards at ${width}px`, async({page})=>{
     await page.setViewportSize({width,height});
     await page.emulateMedia({reducedMotion:"no-preference"});
     await page.goto("./?intro=typewriter&playIntro=0");
     await expect(page.locator("html")).toHaveAttribute("data-intro","ready");
     const scene=page.locator(".intro-scene");
     await expect(scene.locator(".terminal-view")).toBeHidden();
-    await expect(scene.locator(".terminal-caption > span").first()).toHaveText("A LaTeX workspace for you and your agent.");
-    await expect(scene.locator(".terminal-caption > span")).toHaveCount(1);
+    await expect(page.locator(".header-tagline, .welcome-description")).toHaveCount(0);
     await expect(page.locator("#main .hero-caption")).toHaveText("Draft, polish, and format with agent assistance, using the subscription you already have.");
-    const caption=await scene.locator(".terminal-caption").boundingBox();
-    const brand=await scene.locator(".catalyst-brand").boundingBox();
     const actions=await scene.locator(".terminal-actions").boundingBox();
     const hint=await scene.locator(".terminal-scroll").boundingBox();
-    const description=await scene.locator(".welcome-description").boundingBox();
     const controls=await scene.locator(".welcome-views").boundingBox();
-    await expect(scene.locator(".welcome-title")).toHaveCount(0);
+    await expect(scene.locator(".welcome-title, .welcome-description")).toHaveCount(0);
     await expect(scene.locator('a[href="./download/"]')).toHaveAttribute("href","./download/");
-    expect(description.y).toBeGreaterThan(0);
-    expect(caption.y+caption.height).toBeLessThan(actions.y-8);
-    expect(actions.y-caption.y-caption.height).toBeLessThan(20);
-    expect(await scene.locator(".terminal-caption").evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(height<450 || width<600 ? 14 : 16);
+    if (width > 760) {
+      const btnBoxes = await scene.locator(".terminal-actions a").evaluateAll(els => els.map(el => el.getBoundingClientRect().width));
+      expect(Math.abs(btnBoxes[0] - btnBoxes[1])).toBeLessThan(1);
+    }
+    const agentTerm = scene.locator(".reactant-agent");
+    const beforeWidth = (await agentTerm.boundingBox()).width;
+    await agentTerm.click();
+    await expect(agentTerm).toHaveAttribute("data-revealed", "true");
+    await expect(agentTerm).toHaveAttribute("aria-pressed", "true");
+    expect(Math.abs((await agentTerm.boundingBox()).width - beforeWidth)).toBeLessThan(1);
+    await agentTerm.click();
+    await expect(agentTerm).toHaveAttribute("data-revealed", "false");
     const center=(controls.y+actions.y+actions.height)/2;
     expect(center).toBeLessThanOrEqual(height/2+1);
     expect(center).toBeGreaterThan(height*.3);
@@ -253,11 +255,7 @@ for (const width of [390, 1440]) {
     const hint=await scene.locator(".terminal-scroll").boundingBox();
     expect(Math.abs(line.x+line.width/2-width/2)).toBeLessThan(1);
     const brand=await scene.locator(".catalyst-brand").boundingBox();
-    const caption=await scene.locator(".terminal-caption").boundingBox();
-    const description=await scene.locator(".welcome-description").boundingBox();
     const controls=await scene.locator(".welcome-views").boundingBox();
-    expect(caption.y+caption.height).toBeLessThan(actions.y-8);
-    expect(actions.y-caption.y-caption.height).toBeLessThan(20);
     expect(Math.abs((controls.y+actions.y+actions.height)/2-height/2)).toBeLessThan(1);
     const arrow=await scene.locator(".catalyst").boundingBox();
     expect(brand.x).toBeGreaterThan(arrow.x);
@@ -420,9 +418,12 @@ test("reduced motion presents the completed terminal result and keyboard entry w
   await expect(page.locator("html")).toHaveAttribute("data-intro", "ready");
   await page.keyboard.press("Tab");
   await expect(scene.getByRole("button", {name: "Preview only"})).toBeFocused();
+  for (const selector of [".reactant-human", ".reactant-agent", ".reactant-paper"]) {
+    await page.keyboard.press("Tab");
+    await expect(scene.locator(selector)).toBeFocused();
+  }
   await page.keyboard.press("Tab");
-
-  await expect(scene.getByRole("link", {name: "GitHub"})).toBeFocused();
+  await expect(scene.getByRole("link", {name: "Star on GitHub"})).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(scene.getByRole("button", {name: "Scroll down to learn more"})).toBeFocused();
   await page.keyboard.press("Enter");

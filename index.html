@@ -36,20 +36,20 @@ if (!location.hash || location.hash === '#top') {
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="intro-scene" aria-hidden="true">
 <div role="img" class="reaction" aria-label="Human research plus agent collaboration, catalyzed by Catalex, produces a research paper.">
-<span class="reactant" aria-hidden="true">Research<sub>human</sub></span>
+<span class="reactant reactant-human" data-chip="Your craft" aria-hidden="true">Research<sub>human</sub></span>
 <span class="operator" aria-hidden="true">+</span>
-<span class="reactant" aria-hidden="true">Collaboration<sub>agent</sub></span>
+<span class="reactant reactant-agent" data-chip="Sandboxed agent" aria-hidden="true">Collaboration<sub>agent</sub></span>
 <div class="catalyst" aria-hidden="true">
 <div class="catalyst-brand catalex-mark"><img class="catalyst-cat" src="./assets/cat-leaf.svg" width="88" height="73" alt=""/><span>Catalex</span></div>
 <svg class="reaction-arrow" viewBox="0 0 180 24" fill="none"><path class="reaction-shaft" d="M2 12H176" pathLength="1"/><path class="reaction-head" d="M167 3L176 12L167 21" pathLength="1"/></svg>
 </div>
-<span class="reactant product" aria-hidden="true">Paper</span>
+<span class="reactant product reactant-paper" data-chip="Camera-ready" aria-hidden="true">Paper</span>
 </div>
 </div>
 <template id="welcome-actions">
 <div class="hero-actions">
 <a class="hero-action hero-action-primary download-for-mac" href="./download/"><svg class="download-apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="./assets/apple.svg#apple"/></svg><span>Download</span></a>
-<a class="hero-action hero-action-secondary" href="https://github.com/Catalex-app/Catalex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a>
+<a class="hero-action hero-action-secondary hero-action-star" href="https://github.com/Catalex-app/Catalex"><svg class="star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Star on GitHub</span></a>
 </div>
 </template>
 <!-- site-header -->
@@ -139,32 +139,35 @@ if (!location.hash || location.hash === '#top') {
         <div class="workspace-sticky">
           <div class="story-copy story-copy-centered workspace-copy-stack">
             <div class="workspace-beat-copy" data-beat="0" data-active="true">
-              <h3>Two columns, at most.</h3>
-              <p>One file beside its PDF—not an IDE crowded with tabs. <strong>Artisan mode</strong> for quiet focus. <strong>Duet mode</strong> for agent collaboration.</p>
+              <h3>One focus at a time.</h3>
+              <p>One sidebar, one focused workspace, and one optional agent drawer keep your writing flow free of IDE clutter. <strong>Artisan mode</strong> for quiet writing. <strong>Duet mode</strong> for agent collaboration.</p>
             </div>
             <div class="workspace-beat-copy" data-beat="1" aria-hidden="true">
-              <h3>Double-click to expand.</h3>
-              <p>Give either panel the whole window whenever you want uninterrupted space on a laptop screen.</p>
+              <h3>Deeper focus, temporarily.</h3>
+              <p>Double-click any panel’s top bar to expand it across the workspace for a moment, then double-click again to return to your flow.</p>
             </div>
             <div class="workspace-beat-copy" data-beat="2" aria-hidden="true">
-              <h3>Option + double-click to pop out.</h3>
-              <p>Detach any panel—or Settings—into its own window whenever you want multi-window room.</p>
+              <h3>Extra windows, when you want them.</h3>
+              <p>Hold <strong>Option</strong> and double-click a panel’s top bar, or open Settings, to pop it out into its own window without cluttering your main workspace.</p>
             </div>
           </div>
           <div class="workspace-window-frame">
             <figure class="workspace-viewport">
               <div class="workspace-main-win">
                 <img class="win-split" src="./assets/workspace-editor.jpg" width="1440" height="914" alt="Catalex’s LaTeX editor and PDF preview side by side" loading="lazy"/>
-                <img class="win-expanded" src="./assets/workspace-expanded.jpg" width="1440" height="914" alt="The LaTeX editor expanded to fill the workspace" loading="lazy" aria-hidden="true"/>
+                <img class="win-expanded" src="./assets/workspace-expanded.jpg" width="1440" height="914" alt="The LaTeX editor expanded over the workspace with Pop out and Restore controls" loading="lazy" aria-hidden="true"/>
                 <svg class="screenshot-window-controls" viewBox="0 0 1440 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
+                <div class="ws-tap-cue ws-tap-expand" aria-hidden="true"><span class="ws-tap-ring"></span><span class="ws-tap-ring ws-tap-ring-2"></span><span class="ws-tap-label">Double-click panel top bar</span></div>
+                <div class="ws-tap-cue ws-tap-popout" aria-hidden="true"><span class="ws-tap-ring"></span><span class="ws-tap-ring ws-tap-ring-2"></span><span class="ws-tap-label">⌥ + double-click</span></div>
               </div>
               <div class="workspace-popout-win" aria-hidden="true">
-                <img src="./assets/workspace-popout-pdf.jpg" width="760" height="914" alt="The compiled PDF detached into its own window" loading="lazy"/>
+                <img src="./assets/workspace-popout-editor.jpg" width="760" height="914" alt="The focused LaTeX editor popped out into its own standalone window" loading="lazy"/>
                 <svg class="screenshot-window-controls" viewBox="0 0 760 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
               </div>
             </figure>
           </div>
-          <div class="workspace-steps segmented" role="group" aria-label="Workspace layout" hidden>
+          <div class="workspace-steps" role="group" aria-label="Workspace layout" hidden>
+            <span class="workspace-steps-thumb" aria-hidden="true"></span>
             <button type="button" aria-pressed="true">Two columns</button>
             <button type="button" aria-pressed="false">Expand</button>
             <button type="button" aria-pressed="false">Pop out</button>
@@ -172,28 +175,146 @@ if (!location.hash || location.hash === '#top') {
         </div>
       </article>
 
-      <article id="chapter-context" class="story-chapter" tabindex="-1">
-        <div class="story-copy story-copy-centered">
-          <h3>Source and PDF, right in context.</h3>
-          <p>Your agent sees the whole project and its compilation errors. Select text in LaTeX or the compiled PDF to attach it straight to the drawer.</p>
-        </div>
-        <div class="story-stage" data-scroll-glide="frame">
-          <figure class="story-visual">
-            <img src="./assets/agent-in-context.jpg" width="1908" height="936" alt="Selected text above the Half-mode agent panel, with the same range attached to the input" loading="lazy"/>
-          </figure>
+      <article id="chapter-context" class="story-chapter story-chapter-context context-stage" tabindex="-1">
+        <div class="context-sticky">
+          <div class="story-copy story-copy-centered context-copy-stack">
+            <div class="context-beat-copy" data-beat="0" data-active="true">
+              <h3>Bring the agent you already use.</h3>
+              <p>Connect <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>Antigravity</strong>, or <strong>Pi</strong> through your existing accounts and instructions, then switch models right inside the Duet drawer.</p>
+            </div>
+            <div class="context-beat-copy" data-beat="1" data-active="false" aria-hidden="true">
+              <h3>Source and PDF, right in context.</h3>
+              <p>Select a passage in LaTeX or straight from the compiled PDF to attach it to the agent drawer. Your agent sees the exact lines, page location, and build diagnostics together.</p>
+            </div>
+            <div class="context-beat-copy" data-beat="2" data-active="false" aria-hidden="true">
+              <h3>An agent that actually sees the page.</h3>
+              <p>Built-in MCP tools like <strong>view_pdf</strong> and <strong>render_page</strong> let your agent read project PDFs and visually inspect compiled pages, catching layout slips and table wraps beyond plain text.</p>
+            </div>
+          </div>
+
+          <div class="context-window-frame">
+            <div class="context-viewport">
+              <div class="context-main-win">
+                <svg class="screenshot-window-controls" viewBox="0 0 1440 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
+                <img class="ctx-layer-duet" src="./assets/context-duet.jpg" width="1440" height="914" alt="Catalex Duet workspace with main.tex, compiled PDF, and the agent drawer ready at the bottom left" loading="lazy"/>
+                <img class="ctx-layer-select" src="./assets/context-select.jpg" width="1440" height="914" alt="Selected passage in the compiled PDF attached live as PDF p.1 · @main.tex:19:1-19:117 inside the Duet chat composer" loading="lazy" aria-hidden="true"/>
+                <img class="ctx-layer-tools" src="./assets/context-pdf-tools.jpg" width="1440" height="914" alt="Expanded Half-mode Duet drawer showing Catalex MCP tools view_pdf and render_page inspecting page 1 of the compiled manuscript" loading="lazy" aria-hidden="true"/>
+                <div class="ctx-table-veil" aria-hidden="true"></div>
+                <div class="ctx-drawer-dock" aria-hidden="true"></div>
+                <svg class="ctx-select-link" viewBox="0 0 1440 914" fill="none" aria-hidden="true">
+                  <defs>
+                    <marker id="ctx-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M1.5 1.5 L8.5 5 L1.5 8.5" fill="none" stroke="#7653b5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </marker>
+                  </defs>
+                  <rect class="ctx-pdf-pulse" x="938" y="284" width="372" height="31" rx="6"/>
+                  <path class="ctx-link-arc" d="M936 304 C 770 366, 680 568, 566 792" marker-end="url(#ctx-arrow)"/>
+                  <circle class="ctx-link-dot" cx="936" cy="304" r="5"/>
+                </svg>
+                <span class="ctx-select-pill" aria-hidden="true">Attached from PDF</span>
+              </div>
+
+              <div class="ctx-providers" aria-hidden="true">
+                <div class="ctx-provider-tile ctx-provider-claude">
+                  <span class="ctx-provider-icon">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
+                  </span>
+                  <span class="ctx-provider-name">Claude Code</span>
+                </div>
+                <div class="ctx-provider-tile ctx-provider-codex">
+                  <span class="ctx-provider-icon">
+                    <svg viewBox="0 0 24 24" width="25" height="25" fill="none"><path fill="#18181b" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
+                  </span>
+                  <span class="ctx-provider-name">Codex</span>
+                </div>
+                <div class="ctx-provider-tile ctx-provider-antigravity">
+                  <span class="ctx-provider-icon">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
+                      <defs>
+                        <linearGradient id="agy-grad" x1="2" y1="20" x2="22" y2="4" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stop-color="#EA4335"/>
+                          <stop offset="34%" stop-color="#FBBC05"/>
+                          <stop offset="68%" stop-color="#34A853"/>
+                          <stop offset="100%" stop-color="#4285F4"/>
+                        </linearGradient>
+                      </defs>
+                      <path fill="url(#agy-grad)" d="M12.006 3.02q1.736-.02 2.682 1.303q.945 1.323 1.648 2.985q.612 1.46 1.212 3.288q.6 1.829 1.256 3.683q.65 1.779 1.387 3.342q.736 1.564 1.703 2.643q.123.148.118.323t-.13.284q-.142.129-.31.135t-.31-.117q-1.745-1.627-2.933-3.434q-1.189-1.807-2.296-3.02q-.85-.95-1.823-1.51q-.972-.56-2.204-.54q-1.233-.02-2.205.54t-1.822 1.51q-1.108 1.213-2.296 3.02T2.75 20.889q-.14.123-.31.117t-.311-.135q-.123-.11-.129-.284t.117-.323q.967-1.06 1.704-2.633t1.387-3.352q.655-1.854 1.255-3.683t1.212-3.288q.704-1.662 1.649-2.985t2.682-1.304"/>
+                    </svg>
+                  </span>
+                  <span class="ctx-provider-name">Antigravity</span>
+                </div>
+                <div class="ctx-provider-tile ctx-provider-pi">
+                  <span class="ctx-provider-icon">
+                    <svg viewBox="120 120 560 560" width="26" height="26" fill="none"><path fill="#F09082" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path fill="#4D9ABF" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path fill="#F1BE58" d="M517.36 400H634.72V634.72H517.36Z"/></svg>
+                  </span>
+                  <span class="ctx-provider-name">Pi</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="context-steps" role="group" aria-label="Agent context stages" hidden>
+            <span class="context-steps-thumb" aria-hidden="true"></span>
+            <button type="button" aria-pressed="true">Providers</button>
+            <button type="button" aria-pressed="false">Select</button>
+            <button type="button" aria-pressed="false">PDF tools</button>
+          </div>
         </div>
       </article>
 
-      <article id="chapter-comments" class="story-chapter" tabindex="-1">
-        <div class="story-copy story-copy-centered">
-          <h3>Leave a comment, right where you selected.</h3>
-          <p>Yellow for you, violet for agents, with matching PDF highlights. Built-in MCP tools let agents leave review notes and resolve comments.</p>
-          <p class="card-note"><em>* Local-only, for personal notes and agent review. Not synced to Overleaf or GitHub.</em></p>
-        </div>
-        <div class="story-stage" data-scroll-glide="frame">
-          <figure class="story-visual">
-            <img src="./assets/comments-and-pdf.jpg" width="3360" height="1647" alt="Yellow human and violet agent comments beside the LaTeX source, with matching highlights in the compiled PDF" loading="lazy"/>
-          </figure>
+      <article id="chapter-comments" class="story-chapter story-chapter-comments comments-stage" tabindex="-1">
+        <div class="comments-sticky">
+          <div class="comments-header">
+            <div class="story-copy story-copy-centered comments-copy-stack">
+              <div class="comments-beat-copy" data-beat="0" data-active="true">
+                <h3>Highlight anywhere, synced to the PDF.</h3>
+                <p>Mark passages in LaTeX or on the compiled PDF preview in six colors. Every highlight stays linked and opens directly in both panes.</p>
+              </div>
+              <div class="comments-beat-copy" data-beat="1" data-active="false" aria-hidden="true">
+                <h3>Comment in place, or send to chat.</h3>
+                <p>Turn any highlight into a note anchored across source and PDF, or click it to attach straight to the Duet drawer as context.</p>
+              </div>
+              <div class="comments-beat-copy" data-beat="2" data-active="false" aria-hidden="true">
+                <h3>Agent review, right in the margin.</h3>
+                <p>Built-in MCP tools let your agent leave violet review notes across source and PDF, and resolve them as you revise your manuscript.</p>
+              </div>
+            </div>
+            <p class="comments-local-note"><em>* Local-only, for personal notes and agent review. Not synced to Overleaf or GitHub.</em></p>
+          </div>
+
+          <div class="comments-window-frame">
+            <div class="comments-viewport">
+              <div class="comments-main-win">
+                <svg class="screenshot-window-controls" viewBox="0 0 1440 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
+                <img class="cmt-layer-highlight" src="./assets/comments-highlight.jpg" width="1440" height="914" alt="Six-color highlight toolbar open over main.tex with matching yellow, blue, and green highlights synced in the compiled PDF preview" loading="lazy"/>
+                <img class="cmt-layer-user" src="./assets/comments-user.jpg" width="1440" height="914" alt="Yellow human comment card H-1 beside main.tex, mirrored in the PDF and attached as @H-1 · main.tex inside the Duet chat composer" loading="lazy" aria-hidden="true"/>
+                <img class="cmt-layer-agent" src="./assets/comments-agent.jpg" width="1440" height="914" alt="Violet agent comment card A-2 beside main.tex with matching violet highlight mirrored in the compiled PDF" loading="lazy" aria-hidden="true"/>
+
+                <svg class="cmt-link cmt-link-highlight" viewBox="0 0 1440 914" fill="none" aria-hidden="true">
+                  <rect class="cmt-sync-box" x="912" y="280" width="408" height="140" rx="10"/>
+                </svg>
+                <span class="cmt-pill cmt-pill-highlight" aria-hidden="true">Synced in PDF preview</span>
+
+                <svg class="cmt-link cmt-link-user" viewBox="0 0 1440 914" fill="none" aria-hidden="true">
+                  <defs>
+                    <marker id="cmt-arrow-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M1.5 1.5 L8.5 5 L1.5 8.5" fill="none" stroke="#ca8a04" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    </marker>
+                  </defs>
+                  <path class="cmt-arc-amber" d="M688 388 C 770 508, 720 718, 466 814" marker-end="url(#cmt-arrow-amber)"/>
+                  <circle class="cmt-dot-amber" cx="688" cy="388" r="5"/>
+                </svg>
+                <span class="cmt-pill cmt-pill-user" aria-hidden="true">Added as context badge</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="comments-steps" role="group" aria-label="Comments and highlights stages" hidden>
+            <span class="comments-steps-thumb" aria-hidden="true"></span>
+            <button type="button" aria-pressed="true">Highlight</button>
+            <button type="button" aria-pressed="false">Your comments</button>
+            <button type="button" aria-pressed="false">Agent comments</button>
+          </div>
         </div>
       </article>
 
