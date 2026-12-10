@@ -101,12 +101,12 @@ if (!location.hash || location.hash === '#top') {
         <img src="./assets/git-merge.jpg" width="2880" height="1828" alt="" loading="lazy"/>
       </div>
     </a>
-    <a class="glance-card glance-card-reviewer" href="#reviewer" data-role-jump="reviewer">
+    <a class="glance-card glance-card-reviewer" href="#reviewer-workspace" data-role-jump="reviewer">
       <div class="glance-copy">
         <h3>Review</h3>
         <p>On the flip side, a dedicated dark space mirrored for peer review.</p>
       </div>
-      <svg class="glance-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"/></svg>
+      <svg class="glance-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
       <div class="glance-preview">
         <img src="./assets/reviewer-hero.jpg" width="2880" height="1828" alt="" loading="lazy"/>
       </div>
@@ -128,7 +128,7 @@ if (!location.hash || location.hash === '#top') {
         <div class="story-nav-footer">
           <button type="button" class="story-nav-reviewer" data-role-jump="reviewer">
             <span>Reviewer</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
           </button>
         </div>
       </nav>
@@ -450,12 +450,12 @@ if (!location.hash || location.hash === '#top') {
     <div class="flip-sticky container">
       <div class="flip-header">
         <div class="flip-copy flip-copy-front">
-          <h2>Every paper has two sides.</h2>
-          <p class="flip-subtitle">Keep scrolling to flip from writing to reviewing.</p>
+          <h2>On the <em>flip side</em> of writing…</h2>
+          <p class="flip-subtitle">Everything so far helps you write your own paper.</p>
         </div>
         <div class="flip-copy flip-copy-back" aria-hidden="true">
-          <h2 id="reviewer-flip-title">On the <em>flip side</em>, a space to review.</h2>
-          <p class="flip-subtitle">The same local workspace, mirrored for reading and peer review.</p>
+          <h2 id="reviewer-flip-title">…is <em>peer review</em>.</h2>
+          <p class="flip-subtitle">The same local workspace, turned into a focused space for reading and critiquing someone else’s work.</p>
         </div>
       </div>
       <div class="flip-scene-frame">
@@ -594,17 +594,17 @@ if (!location.hash || location.hash === '#top') {
 
     <div class="story-nav-rail story-nav-rail-right">
       <nav class="story-nav reviewer-nav" aria-label="Reviewer sections">
+        <div class="story-nav-header">
+          <button type="button" class="story-nav-author" data-role-jump="author">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+            <span>Author</span>
+          </button>
+        </div>
         <ol>
           <li><a href="#reviewer-workspace"><span>Workspace</span><span class="menu-label-measure" aria-hidden="true">Workspace</span></a></li>
           <li><a href="#reviewer-agent"><span>Agent</span><span class="menu-label-measure" aria-hidden="true">Agent</span></a></li>
           <li><a href="#reviewer-trace"><span>Trace</span><span class="menu-label-measure" aria-hidden="true">Trace</span></a></li>
         </ol>
-        <div class="story-nav-footer">
-          <button type="button" class="story-nav-author" data-role-jump="author">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-7 7 7-7 7 7"/></svg>
-            <span>Author</span>
-          </button>
-        </div>
       </nav>
     </div>
   </div>

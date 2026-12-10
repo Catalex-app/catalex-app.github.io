@@ -484,7 +484,7 @@ nav a:hover,
   color: #a78bfa;
   transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
 }
-.glance-card-reviewer:hover .glance-arrow { transform: translateY(3px); }
+.glance-card-reviewer:hover .glance-arrow { transform: translateX(3px); }
 html[data-theme="dark"] .glance-card:not(.glance-card-reviewer) {
   border-color: var(--border);
   background: var(--muted);
@@ -492,7 +492,8 @@ html[data-theme="dark"] .glance-card:not(.glance-card-reviewer) {
 }
 html[data-theme="dark"] .glance-card:not(.glance-card-reviewer) p { color: var(--muted-foreground); }
 
-.story-section { border-top: 1px solid var(--border); padding-block: 0 96px; overflow-x: clip; }
+#main { overflow-x: clip; }
+.story-section { border-top: 1px solid var(--border); padding-block: 0 96px; }
 .story-layout {
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
@@ -1860,6 +1861,8 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
 .flip-copy-back { opacity: var(--flip-back-opacity, 0); transform: translateY(calc((1 - var(--flip-back-opacity, 0)) * 10px)); }
 .flip-header h2 { font-size: clamp(32px, 4.2vw, 56px); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
 .flip-header h2 em { margin-right: .05em; color: #a78bfa; font-style: italic; }
+/* The Author side gets a saturated yellow-orange; the Reviewer side keeps violet. */
+.flip-copy-front h2 em { color: #ffb800; }
 .flip-subtitle { margin-top: 12px; color: var(--muted-foreground); font-size: clamp(14px, 1.4vw, 17px); text-wrap: balance; }
 .flip-scene-frame { display: grid; justify-items: center; width: 100%; }
 .flip-scene {
@@ -1896,8 +1899,9 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
   backface-visibility: hidden;
 }
 .flip-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.flip-face-front { border: 1px solid #e4e4e7; background: #fff; box-shadow: 0 24px 60px -18px rgb(0 0 0 / .16); }
+.flip-face-front { opacity: var(--flip-front-face, 1); border: 1px solid #e4e4e7; background: #fff; box-shadow: 0 24px 60px -18px rgb(0 0 0 / .16); }
 .flip-face-back {
+  opacity: var(--flip-back-face, 0);
   transform: rotateY(180deg);
   border: 1px solid rgb(196 181 253 / .14);
   background: #141318;
@@ -1920,7 +1924,7 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
   .flip-copy-back { opacity: 1 !important; transform: none !important; }
   .flip-card { transform: none !important; will-change: auto; }
   .flip-face-front { opacity: 0; pointer-events: none; }
-  .flip-face-back { position: relative; height: 100%; transform: none; }
+  .flip-face-back { position: relative; height: 100%; transform: none; opacity: 1; }
 }
 
 /* Reviewer workflow: mirrored dark chapters with right-aligned sticky rail and discrete multi-beat stages. */
@@ -1949,7 +1953,10 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
   color: var(--foreground);
   font-weight: 600;
 }
-.reviewer-nav .story-nav-footer {
+.reviewer-nav .story-nav-header {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: flex-end;
 }
@@ -2147,6 +2154,56 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
   .reviewer-story-section { padding-block: 0 72px; }
   .story-layout-reviewer { display: block; }
   .story-nav-rail-right { display: none; }
+}
+
+/* Author -> Reviewer bridge: Git & Sync, the flip, and Reviewer Workspace pin over one another.
+   app.js sets html[data-bridge] to author | flip | reviewer from scroll position; each change plays
+   as a timed morph, while the flip itself follows the scroll. Overlaps (svh) must match BRIDGE in app.js:
+   the flip pins 140 into Git & Sync, and Reviewer Workspace pins 140 into the flip. */
+@media (width > 760px) and (min-height: 541px) and (prefers-reduced-motion: no-preference) {
+  #author-story { position: relative; z-index: 1; padding-bottom: 0; }
+  .git-stage[data-git-beat] { height: 320svh; }
+  .flip-section {
+    position: relative;
+    z-index: 2;
+    margin-top: -180svh;
+    border-top: 0;
+    pointer-events: none;
+  }
+  .flip-stage { height: 320svh; }
+  .reviewer-story-section {
+    position: relative;
+    z-index: 3;
+    margin-top: -180svh;
+    border-top: 0;
+    pointer-events: none;
+  }
+  .reviewer-story-section :is(#reviewer-workspace .rev-sticky, .reviewer-nav, .reviewer-chapter:not(#reviewer-workspace)) {
+    pointer-events: auto;
+  }
+  #reviewer-workspace.rev-stage[data-rev-beats="2"][data-rev-beat] { height: 290svh; }
+
+  /* Incoming beats fade straight in; outgoing beats hold a moment so the windows cross-dissolve. */
+  html[data-bridge] :is(.git-stage .git-sticky, #author-story .story-nav, .flip-sticky, #reviewer-workspace .rev-sticky, #reviewer-story .reviewer-nav) {
+    transition: opacity 420ms ease, visibility 0s;
+  }
+  html[data-bridge] :is(.git-copy-stack, .git-steps, .flip-header, #reviewer-workspace .rev-copy-stack, #reviewer-workspace .rev-steps) {
+    transition: transform 520ms cubic-bezier(.22, 1, .36, 1);
+  }
+  html[data-bridge] :is(.git-viewport, .flip-scene, #reviewer-workspace .rev-viewport) {
+    transition: transform 720ms cubic-bezier(.22, 1, .36, 1);
+  }
+  html[data-bridge]:not([data-bridge="author"]) :is(.git-stage .git-sticky, #author-story .story-nav),
+  html[data-bridge]:not([data-bridge="flip"]) .flip-sticky,
+  html[data-bridge]:not([data-bridge="reviewer"]) :is(#reviewer-workspace .rev-sticky, #reviewer-story .reviewer-nav) {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 360ms ease 160ms, visibility 0s 520ms;
+  }
+  html[data-bridge]:not([data-bridge="author"]) :is(.git-copy-stack, .git-steps) { transform: translateY(-10px); }
+  html[data-bridge="author"] .flip-header { transform: translateY(10px); }
+  html[data-bridge="reviewer"] .flip-header { transform: translateY(-10px); }
+  html[data-bridge]:not([data-bridge="reviewer"]) #reviewer-workspace :is(.rev-copy-stack, .rev-steps) { transform: translateY(10px); }
 }
 
 /* Research principles use the same compact type and neutral rules as the agent section. */

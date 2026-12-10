@@ -35,7 +35,7 @@ test("neutral page, real captures, and local links work under a Pages subpath", 
 	const cards = page.locator("#highlights .glance-card");
 	await expect(cards.locator("h3")).toHaveText(["Write", "Collaborate", "Recover & sync", "Review"]);
 	expect(await cards.evaluateAll(items => items.map(card => card.getAttribute("href"))))
-		.toEqual(["#chapter-workspace", "#chapter-context", "#chapter-git", "#reviewer"]);
+		.toEqual(["#chapter-workspace", "#chapter-context", "#chapter-git", "#reviewer-workspace"]);
 	await expect(page.locator("iframe")).toHaveCount(0);
 	const chapters = page.locator("#author-story article.story-chapter");
 	expect(await chapters.evaluateAll(items => items.map(chapter => chapter.id))).toEqual([
@@ -420,7 +420,7 @@ test("desktop scroll and step buttons drive the sticky Git & Sync stage", async 
   await expect(stage.locator(".git-sticky")).toHaveCSS("position", "sticky");
 
   let windowTop;
-  for (const [beat, progress] of [.04, .5, .94].entries()) {
+  for (const [beat, progress] of [.04, .34, .60].entries()) {
     await stage.evaluate((el, progress) => {
       const sticky = el.querySelector(".git-sticky");
       const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
@@ -474,14 +474,24 @@ test("mirrored Reviewer right rail and discrete dark stages work on desktop", as
   await expect(links).toHaveText(["Workspace", "Agent", "Trace"], { useInnerText: true });
   await expect(nav).toHaveCSS("position", "sticky");
 
-  // Verify right-aligned mirrored rail sits to the right of the Reviewer chapter column!
+  // Verify right-aligned mirrored rail sits to the right of the Reviewer chapter column,
+  // with the Author button placed on top above Workspace / Agent / Trace.
+  await page.evaluate(() => {
+    const ws = document.getElementById("reviewer-workspace");
+    scrollTo({ top: scrollY + ws.getBoundingClientRect().top + innerHeight * .78, behavior: "instant" });
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-bridge", "reviewer");
+  await expect(page.locator("#reviewer-workspace .rev-sticky")).toHaveCSS("opacity", "1");
   const navBox = await nav.boundingBox();
   const stageBox = await page.locator("#reviewer-workspace .rev-viewport").boundingBox();
   expect(navBox.x).toBeGreaterThanOrEqual(stageBox.x + stageBox.width - 1);
+  const authorBtnBox = await nav.locator(".story-nav-author").boundingBox();
+  const firstLinkBox = await links.first().boundingBox();
+  expect(authorBtnBox.y + authorBtnBox.height).toBeLessThan(firstLinkBox.y);
 
   // Verify all 3 Reviewer stages switch cleanly via scroll and step buttons
   const specs = [
-    ["#reviewer-workspace", "Workspace", ["Artisan", "Duet"], [.08, .92]],
+    ["#reviewer-workspace", "Workspace", ["Artisan", "Duet"], [.42, .92]],
     ["#reviewer-agent", "Agent", ["Draft first", "Debate & refine", "Grounded refs"], [.05, .5, .94]],
     ["#reviewer-trace", "Trace", ["Overview", "Export"], [.08, .92]],
   ];
@@ -576,7 +586,7 @@ test("the story rail stays sticky and tracks the chapter at the reading line", a
 });
 
 for (const [name, selector] of [["glance card", ".glance-card-reviewer"], ["story rail", ".story-nav-reviewer"]]) {
-  test(`the Reviewer ${name} scrolls through the flip into dark mode`, async ({ page }) => {
+  test(`the Reviewer ${name} scrolls through the flip directly into Reviewer Workspace`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("./#main");
@@ -587,18 +597,17 @@ for (const [name, selector] of [["glance card", ".glance-card-reviewer"], ["stor
       window.crossedFlipDuringJump = false;
       addEventListener("scroll", () => {
         const fraction = -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight);
-        if (fraction > .12 && fraction < .84) window.crossedFlipDuringJump = true;
+        if (fraction > .25 && fraction < .80) window.crossedFlipDuringJump = true;
       }, { passive: true });
     });
 
     await page.locator(selector).click();
-    await expect(page).toHaveURL(/#reviewer$/);
+    await expect(page).toHaveURL(/#reviewer-workspace$/);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect.poll(() => stage.evaluate(el =>
-      -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight)
-    )).toBeCloseTo(.9, 2);
+    await expect(page.locator("html")).toHaveAttribute("data-bridge", "reviewer");
+    await expect(page.locator("#reviewer-workspace .rev-sticky")).toHaveCSS("opacity", "1");
     expect(await page.evaluate(() => window.crossedFlipDuringJump)).toBe(true);
-    await expect(page.locator("#reviewer-flip-title")).toBeInViewport();
+    await expect(page.locator("#reviewer-workspace [data-beat='0'] h3")).toBeInViewport();
   });
 }
 
