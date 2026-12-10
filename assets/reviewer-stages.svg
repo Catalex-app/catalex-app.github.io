@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1676" height="822" viewBox="0 0 1676 822" fill="none">
+  <style>
+    .ui { font-family: Geist, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
+    .serif { font-family: Georgia, 'Times New Roman', serif; }
+    .mono { font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+
+  <rect width="1676" height="822" fill="#0c0c0f"/>
+  <!-- Top bar -->
+  <rect x="0" y="0" width="1676" height="74" fill="#111115"/>
+  <line x1="0" y1="74" x2="1676" y2="74" stroke="#27272a"/>
+  <text x="44" y="45" fill="#f4f4f5" class="ui" font-size="20" font-weight="600">Review Workflow</text>
+    <rect x="1336" y="20" width="146" height="34" rx="8" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="1409.0" y="41.7" text-anchor="middle" fill="#ede9fe" class="ui" font-size="13.5" font-weight="600">Guided Stages</text>
+    <rect x="1494" y="20" width="138" height="34" rx="8" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="1563.0" y="41.7" text-anchor="middle" fill="#a1a1aa" class="ui" font-size="13.5" font-weight="500">Freeform MD</text>
+
+  
+  <rect x="44" y="114" width="530" height="72" rx="12" fill="#16161b" stroke="#222228"/>
+  <circle cx="74" cy="150" r="6" fill="#4ade80"/>
+  <text x="96" y="146" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">Free Discussion</text>
+  <text x="96" y="168" fill="#a1a1aa" class="ui" font-size="13">Optional · Paper Q&amp;A</text>
+  <text x="552" y="154" text-anchor="end" fill="#71717a" class="ui" font-size="12.5">3 passages explored</text>
+
+  <rect x="44" y="196" width="530" height="72" rx="12" fill="#16161b" stroke="#222228"/>
+  <circle cx="74" cy="232" r="6" fill="#4ade80"/>
+  <text x="96" y="228" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">Summary</text>
+  <text x="96" y="250" fill="#a1a1aa" class="ui" font-size="13">Required · No evaluation</text>
+  <text x="552" y="236" text-anchor="end" fill="#71717a" class="ui" font-size="12.5">Verified against paper</text>
+
+  <rect x="44" y="278" width="530" height="72" rx="12" fill="#16161b" stroke="#222228"/>
+  <circle cx="74" cy="314" r="6" fill="#4ade80"/>
+  <text x="96" y="310" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">Strong Points</text>
+  <text x="96" y="332" fill="#a1a1aa" class="ui" font-size="13">Required · Supported strengths</text>
+  <text x="552" y="318" text-anchor="end" fill="#71717a" class="ui" font-size="12.5">2 points drafted</text>
+
+  <rect x="44" y="360" width="530" height="72" rx="12" fill="#2e1f4d" stroke="#4c3575"/>
+  <circle cx="74" cy="396" r="6" fill="#a78bfa"/>
+  <text x="96" y="392" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">Weak Points</text>
+  <text x="96" y="414" fill="#a1a1aa" class="ui" font-size="13">Required · Factual &amp; consequential</text>
+  <text x="552" y="400" text-anchor="end" fill="#f4f4f5" class="ui" font-size="12.5">2 points · 1 check</text>
+
+  <rect x="44" y="442" width="530" height="72" rx="12" fill="#16161b" stroke="#222228"/>
+  <circle cx="74" cy="478" r="6" fill="#71717a"/>
+  <text x="96" y="474" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">Questions for Authors</text>
+  <text x="96" y="496" fill="#a1a1aa" class="ui" font-size="13">Required · Open questions</text>
+  <text x="552" y="482" text-anchor="end" fill="#71717a" class="ui" font-size="12.5">Ready to draft</text>
+
+  <rect x="44" y="524" width="530" height="72" rx="12" fill="#16161b" stroke="#222228"/>
+  <circle cx="74" cy="560" r="6" fill="#71717a"/>
+  <text x="96" y="556" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">Additional Feedback</text>
+  <text x="96" y="578" fill="#a1a1aa" class="ui" font-size="13">Required · Constructive notes</text>
+  <text x="552" y="564" text-anchor="end" fill="#71717a" class="ui" font-size="12.5">Ready to draft</text>
+
+  <rect x="44" y="606" width="530" height="72" rx="12" fill="#16161b" stroke="#222228"/>
+  <circle cx="74" cy="642" r="6" fill="#71717a"/>
+  <text x="96" y="638" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">Other (Optional)</text>
+  <text x="96" y="660" fill="#a1a1aa" class="ui" font-size="13">Optional · Venue-specific</text>
+  <text x="552" y="646" text-anchor="end" fill="#71717a" class="ui" font-size="12.5">Skipped if unused</text>
+
+  <rect x="44" y="688" width="530" height="72" rx="12" fill="#121216" stroke="#222228"/>
+  <circle cx="74" cy="724" r="6" fill="#fbbf24"/>
+  <text x="96" y="720" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">Assessment</text>
+  <text x="96" y="742" fill="#fbbf24" class="ui" font-size="13">Human-only · Scores &amp; confidence</text>
+  <text x="552" y="728" text-anchor="end" fill="#71717a" class="ui" font-size="12.5">Assistant disabled</text>
+
+
+  <!-- Right pane: Full Review preview with jump markers -->
+  <rect x="612" y="114" width="1020" height="654" rx="16" fill="#111115" stroke="#27272a"/>
+  <text x="652" y="162" fill="#f4f4f5" class="ui" font-size="20" font-weight="600">Full Review Preview</text>
+    <rect x="1424" y="138" width="174" height="30" rx="7" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="1511.0" y="157.2" text-anchor="middle" fill="#a1a1aa" class="ui" font-size="12" font-weight="500">Click any section to jump</text>
+  <line x1="652" y1="184" x2="1592" y2="184" stroke="#222228"/>
+
+  <!-- Section 1 -->
+  <rect x="652" y="212" width="4" height="84" rx="2" fill="#4ade80"/>
+  <text x="674" y="234" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">## Summary</text>
+    <text x="674" y="260" fill="#a1a1aa" class="ui" font-size="14.5" font-weight="400">The paper proposes a structured latent verifier for long-horizon trajectory planning,</text>
+  <text x="674" y="284" fill="#a1a1aa" class="ui" font-size="14.5" font-weight="400">improving success rates across four suites while maintaining matched compute budgets.</text>
+
+  <!-- Section 2 -->
+  <rect x="652" y="322" width="4" height="96" rx="2" fill="#4ade80"/>
+  <text x="674" y="344" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">## Strong Points</text>
+    <text x="674" y="370" fill="#a1a1aa" class="ui" font-size="14.5" font-weight="400">- Controlled experimental protocol with five-seed variance reported in Table 2.</text>
+  <text x="674" y="394" fill="#a1a1aa" class="ui" font-size="14.5" font-weight="400">- Transparent failure-mode analysis for high-latency regimes in Section 3.2.</text>
+
+  <!-- Active section -->
+  <rect x="646" y="440" width="952" height="148" rx="12" fill="#16161b" stroke="#4c3575"/>
+  <rect x="652" y="454" width="4" height="120" rx="2" fill="#a78bfa"/>
+  <text x="674" y="478" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">## Weak Points</text>
+    <rect x="1448" y="458" width="132" height="26" rx="13" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="1514.0" y="475.2" text-anchor="middle" fill="#ddd6fe" class="ui" font-size="12" font-weight="500">Active stage</text>
+    <text x="674" y="506" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">1. Cache expiration sensitivity is evaluated on only one task; broader ablations</text>
+  <text x="674" y="530" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">   across state dimensions are needed to substantiate generality.</text>
+  <text x="674" y="554" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">2. Real-time deployment under &gt;120 ms sensor lag remains an open practical limit.</text>
+
+  <!-- Locked Assessment footer -->
+  <rect x="652" y="618" width="940" height="114" rx="12" fill="#121216" stroke="#594318"/>
+  <text x="678" y="652" fill="#f4f4f5" class="ui" font-size="16" font-weight="600">## Assessment</text>
+    <rect x="1408" y="632" width="164" height="28" rx="14" fill="#2c2210" stroke="#594318" stroke-width="1"/>
+  <text x="1490.0" y="650.2" text-anchor="middle" fill="#fbbf24" class="ui" font-size="12" font-weight="600">Human-only stage</text>
+    <text x="678" y="682" fill="#a1a1aa" class="ui" font-size="14" font-weight="400">Overall score, confidence, and recommendation are entered strictly by you.</text>
+  <text x="678" y="704" fill="#a1a1aa" class="ui" font-size="14" font-weight="400">The second reader never sees or suggests scores or accept/reject verdicts.</text>
+
+</svg>

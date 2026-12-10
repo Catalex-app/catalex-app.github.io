@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="914" viewBox="0 0 1440 914" fill="none">
+  <style>
+    .ui { font-family: Geist, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
+    .serif { font-family: Georgia, 'Times New Roman', serif; }
+    .mono { font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+
+  <rect width="1440" height="914" fill="#0c0c0f"/>
+  
+  <rect x="0" y="0" width="1440" height="40" fill="#111115"/>
+  <line x1="0" y1="40" x2="1440" y2="40" stroke="#27272a" stroke-width="1"/>
+  <rect x="96" y="11" width="18" height="18" rx="4" fill="#2e1f4d" stroke="#4c3575"/>
+  <circle cx="105" cy="20" r="3.5" fill="#a78bfa"/>
+  <text x="124" y="24.5" fill="#f4f4f5" class="ui" font-size="13" font-weight="600">manuscript-2418.pdf — Reviewer</text>
+  <rect x="642.0" y="7" width="156" height="26" rx="7" fill="#0c0c0f" stroke="#27272a"/>
+  <rect x="645.0" y="10" width="74" height="20" rx="5" fill="transparent"/>
+  <text x="682.0" y="24" text-anchor="middle" fill="#71717a" class="ui" font-size="11.5" font-weight="500">Artisan</text>
+  <rect x="721.0" y="10" width="74" height="20" rx="5" fill="#27272a"/>
+  <text x="758.0" y="24" text-anchor="middle" fill="#f4f4f5" class="ui" font-size="11.5" font-weight="500">Duet</text>
+    <rect x="1284" y="8" width="138" height="24" rx="6" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="1353.0" y="24.0" text-anchor="middle" fill="#a1a1aa" class="ui" font-size="11.5" font-weight="500">Round 1 · Initial</text>
+
+  
+  <rect x="0" y="40" width="690" height="874" fill="#0a0a0d"/>
+  <!-- PDF paper sheet -->
+  <rect x="36" y="66" width="618" height="822" rx="6" fill="#fafaf9"/>
+  <rect x="36" y="66" width="618" height="822" rx="6" stroke="#27272a" stroke-opacity="0.4"/>
+  <!-- Running header -->
+  <text x="80" y="104" fill="#a1a1aa" class="serif" font-size="11">Anonymous Submission · Double-Blind Review</text>
+  <text x="610" y="104" text-anchor="end" fill="#a1a1aa" class="serif" font-size="11">4</text>
+  <line x1="80" y1="114" x2="610" y2="114" stroke="#e4e4e7" stroke-width="1"/>
+    <rect x="72" y="500" width="546" height="96" rx="4" fill="#ddd6fe" fill-opacity="0.55" stroke="#8b5cf6" stroke-width="1.2"/>
+
+  <!-- Paper body -->
+  <text x="80" y="152" fill="#18181b" class="serif" font-size="16" font-weight="700">3.2  Empirical Evaluation on Long-Horizon Benchmarks</text>
+    <text x="80" y="184" fill="#3f3f46" class="serif" font-size="13.5" font-weight="400">We evaluate our structured latent planner across four standard</text>
+  <text x="80" y="206" fill="#3f3f46" class="serif" font-size="13.5" font-weight="400">suites (Table 2). All baselines are tuned with identical compute</text>
+  <text x="80" y="228" fill="#3f3f46" class="serif" font-size="13.5" font-weight="400">budgets and evaluated over five random seeds.</text>
+  <!-- Table mockup -->
+  <rect x="80" y="262" width="530" height="128" rx="4" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="98" y="286" fill="#18181b" class="ui" font-size="11.5" font-weight="600">Method</text>
+  <text x="414" y="286" fill="#18181b" class="ui" font-size="11.5" font-weight="600">Success ↑</text>
+  <text x="512" y="286" fill="#18181b" class="ui" font-size="11.5" font-weight="600">Latency</text>
+  <line x1="94" y1="296" x2="596" y2="296" stroke="#d4d4d8"/>
+  <text x="98" y="318" fill="#52525b" class="ui" font-size="11.5">Autoregressive Baseline</text>
+  <text x="414" y="318" fill="#52525b" class="mono" font-size="11.5">61.2 ± 1.4</text>
+  <text x="512" y="318" fill="#52525b" class="mono" font-size="11.5">14.2 ms</text>
+  <text x="98" y="344" fill="#52525b" class="ui" font-size="11.5">Unconstrained Planner</text>
+  <text x="414" y="344" fill="#52525b" class="mono" font-size="11.5">68.5 ± 1.1</text>
+  <text x="512" y="344" fill="#52525b" class="mono" font-size="11.5">18.6 ms</text>
+  <text x="98" y="372" fill="#18181b" class="ui" font-size="11.5" font-weight="600">Structured Verifier (Ours)</text>
+  <text x="414" y="372" fill="#18181b" class="mono" font-size="11.5" font-weight="600">79.8 ± 0.9</text>
+  <text x="512" y="372" fill="#18181b" class="mono" font-size="11.5" font-weight="600">24.1 ms</text>
+
+    <text x="80" y="428" fill="#27272a" class="serif" font-size="13.5" font-weight="400">Under distribution shift, the proposed verifier reduces</text>
+  <text x="80" y="450" fill="#27272a" class="serif" font-size="13.5" font-weight="400">invalid trajectory rollouts by 38.4% relative to the</text>
+  <text x="80" y="472" fill="#27272a" class="serif" font-size="13.5" font-weight="400">unconstrained policy, while adding less than 6 ms overhead.</text>
+    <text x="80" y="520" fill="#27272a" class="serif" font-size="13.5" font-weight="400">However, we note an important caveat in Section 5.1: when</text>
+  <text x="80" y="542" fill="#27272a" class="serif" font-size="13.5" font-weight="400">sensor latency exceeds 120 ms, the verification cache expires</text>
+  <text x="80" y="564" fill="#27272a" class="serif" font-size="13.5" font-weight="400">before replanning completes, narrowing the observed gain to</text>
+  <text x="80" y="586" fill="#27272a" class="serif" font-size="13.5" font-weight="400">within one standard deviation of the autoregressive baseline.</text>
+
+  <!-- Subtle bottom paper paragraphs -->
+  <rect x="80" y="634" width="498" height="9" rx="4" fill="#e4e4e7"/>
+  <rect x="80" y="654" width="522" height="9" rx="4" fill="#e4e4e7"/>
+  <rect x="80" y="674" width="458" height="9" rx="4" fill="#e4e4e7"/>
+  <rect x="80" y="708" width="510" height="9" rx="4" fill="#e4e4e7"/>
+  <rect x="80" y="728" width="478" height="9" rx="4" fill="#e4e4e7"/>
+
+  <!-- Floating page pill -->
+    <rect x="287.0" y="872" width="116" height="26" rx="13" fill="#18181b" stroke="#27272a" stroke-width="1"/>
+  <text x="345.0" y="889.0" text-anchor="middle" fill="#a1a1aa" class="ui" font-size="11.5" font-weight="500">Page 4 of 11</text>
+
+  <line x1="690" y1="40" x2="690" y2="914" stroke="#27272a" stroke-width="1"/>
+
+  <!-- Right side: Guided Review Workspace -->
+  <rect x="691" y="40" width="749" height="874" fill="#111115"/>
+    <rect x="719" y="60" width="81.19999999999999" height="28" rx="7" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="759.6" y="78.2" text-anchor="middle" fill="#4ade80" class="ui" font-size="12" font-weight="500">✓ Summary</text>  <rect x="808.2" y="60" width="73.6" height="28" rx="7" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="845.0" y="78.2" text-anchor="middle" fill="#4ade80" class="ui" font-size="12" font-weight="500">✓ Strong</text>  <rect x="889.8000000000001" y="60" width="58.4" height="28" rx="7" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="919.0000000000001" y="78.2" text-anchor="middle" fill="#e9d5ff" class="ui" font-size="12" font-weight="600">Weak</text>  <rect x="956.2" y="60" width="96.39999999999999" height="28" rx="7" fill="#0c0c0f" stroke="#222228" stroke-width="1"/>
+  <text x="1004.4000000000001" y="78.2" text-anchor="middle" fill="#a1a1aa" class="ui" font-size="12" font-weight="500">Questions</text>  <rect x="1060.6000000000001" y="60" width="88.8" height="28" rx="7" fill="#0c0c0f" stroke="#222228" stroke-width="1"/>
+  <text x="1105.0000000000002" y="78.2" text-anchor="middle" fill="#a1a1aa" class="ui" font-size="12" font-weight="500">Feedback</text>  <rect x="1157.4" y="60" width="112.0" height="28" rx="7" fill="#0c0c0f" stroke="#222228" stroke-width="1"/>
+  <text x="1213.4" y="78.2" text-anchor="middle" fill="#71717a" class="ui" font-size="12" font-weight="500">○ Assessment</text>
+  <line x1="691" y1="104" x2="1440" y2="104" stroke="#222228" stroke-width="1"/>
+
+  <!-- Stage header -->
+  <text x="719" y="142" fill="#f4f4f5" class="ui" font-size="20" font-weight="600">Weak Points</text>
+    <rect x="1262" y="121" width="150" height="28" rx="7" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="1337.0" y="139.2" text-anchor="middle" fill="#a1a1aa" class="ui" font-size="12" font-weight="500">Guided · Full Review</text>
+
+  <!-- Draft point 1 -->
+  <rect x="719" y="164" width="693" height="122" rx="12" fill="#16161b" stroke="#27272a"/>
+  <text x="737" y="192" fill="#71717a" class="mono" font-size="11.5">POINT 1 · YOUR DRAFT</text>
+    <text x="737" y="218" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">The paper claims a 38% reduction in invalid rollouts across all</text>
+  <text x="737" y="241" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">benchmarks, but never discusses how latency affects real-time</text>
+  <text x="737" y="264" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">deployment or whether gains hold under delayed observations.</text>
+
+  <!-- Draft point 2 -->
+  <rect x="719" y="302" width="693" height="92" rx="12" fill="#16161b" stroke="#222228"/>
+  <text x="737" y="330" fill="#71717a" class="mono" font-size="11.5">POINT 2 · YOUR DRAFT</text>
+    <text x="737" y="356" fill="#a1a1aa" class="ui" font-size="14" font-weight="400">Ablation over cache horizon length is missing from Section 4,</text>
+  <text x="737" y="378" fill="#a1a1aa" class="ui" font-size="14" font-weight="400">making it hard to isolate how sensitive the verifier is to tuning.</text>
+
+  <!-- Second Reader Drawer (bottom half of right panel) -->
+  <rect x="711" y="424" width="709" height="466" rx="16" fill="#0c0c0f" stroke="#4c3575" stroke-width="1.2"/>
+  <rect x="711" y="424" width="709" height="46" rx="16" fill="#16161b"/>
+  <rect x="711" y="454" width="709" height="16" fill="#16161b"/>
+  <line x1="711" y1="470" x2="1420" y2="470" stroke="#27272a" stroke-width="1"/>
+  <circle cx="735" cy="447" r="5" fill="#a78bfa"/>
+  <text x="749" y="452" fill="#f4f4f5" class="ui" font-size="13.5" font-weight="600">Second Reader</text>
+    <rect x="859" y="435" width="166" height="24" rx="12" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="942.0" y="451.0" text-anchor="middle" fill="#ddd6fe" class="ui" font-size="11.5" font-weight="500">Checking Point 1 · p. 4</text>
+    <rect x="1286" y="435" width="118" height="24" rx="12" fill="#0c0c0f" stroke="#27272a" stroke-width="1"/>
+  <text x="1345.0" y="450.9" text-anchor="middle" fill="#71717a" class="ui" font-size="11" font-weight="500">Paper-only scope</text>
+
+  <!-- Assistant challenge message -->
+  <text x="735" y="506" fill="#a78bfa" class="ui" font-size="12" font-weight="600">EVIDENCE CHECK · CAVEAT FOUND IN PAPER</text>
+    <text x="735" y="534" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">Your concern about delayed observations is already acknowledged</text>
+  <text x="735" y="557" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">on page 4 (referencing Section 5.1). Consider narrowing the critique</text>
+  <text x="735" y="580" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">to whether the 120 ms threshold is realistic, rather than saying</text>
+  <text x="735" y="603" fill="#f4f4f5" class="ui" font-size="14.5" font-weight="400">latency is never discussed.</text>
+
+  <!-- Quoted citation block -->
+  <rect x="735" y="636" width="661" height="88" rx="10" fill="#16161b" stroke="#27272a"/>
+  <rect x="735" y="636" width="3.5" height="88" rx="2" fill="#a78bfa"/>
+    <text x="753" y="662" fill="#a1a1aa" class="serif" font-size="13.5" font-weight="400">“when sensor latency exceeds 120 ms, the verification cache expires</text>
+  <text x="753" y="683" fill="#a1a1aa" class="serif" font-size="13.5" font-weight="400">before replanning completes, narrowing the observed gain…”</text>
+    <rect x="753" y="694" width="114" height="22" rx="6" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="810.0" y="708.9" text-anchor="middle" fill="#ddd6fe" class="ui" font-size="11" font-weight="500">p. 4 · Section 3.2</text>
+
+  <!-- Actions: human keeps final say -->
+    <rect x="735" y="746" width="170" height="36" rx="8" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="820.0" y="768.5" text-anchor="middle" fill="#f4f4f5" class="ui" font-size="13" font-weight="500">Keep my wording</text>
+    <rect x="917" y="746" width="198" height="36" rx="8" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="1016.0" y="768.5" text-anchor="middle" fill="#ede9fe" class="ui" font-size="13" font-weight="500">Suggest narrower wording</text>
+
+  <!-- Composer bar -->
+  <rect x="735" y="814" width="661" height="52" rx="10" fill="#16161b" stroke="#27272a"/>
+  <text x="753" y="845" fill="#71717a" class="ui" font-size="13.5">Push back, ask about another passage, or attach a selection…</text>
+    <rect x="1306" y="825" width="76" height="30" rx="7" fill="#f4f4f5"/>
+  <text x="1344.0" y="844.4" text-anchor="middle" fill="#09090b" class="ui" font-size="12.5" font-weight="600">Discuss</text>
+
+</svg>

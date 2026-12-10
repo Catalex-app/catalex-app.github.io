@@ -1,5 +1,6 @@
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const initializedDemoVideos = new WeakSet();
+const root = document.documentElement;
+const themeColor = document.querySelector('meta[name="theme-color"]');
 
 // WebKit can prefer the #main anchor over native scroll restoration on reload.
 // Keep the current offset on this history entry, never as a site-wide preference.
@@ -9,7 +10,9 @@ addEventListener("pagehide", () => {
   }
 });
 const savedMainScroll = history.state?.catalexMainScroll;
-if (performance.getEntriesByType("navigation")[0]?.type === "reload" && location.hash && location.hash !== "#top" && Number.isFinite(savedMainScroll)) {
+const restoringMainScroll = performance.getEntriesByType("navigation")[0]?.type === "reload" &&
+  location.hash && location.hash !== "#top" && Number.isFinite(savedMainScroll);
+if (restoringMainScroll) {
   addEventListener("pageshow", async () => {
     // Restore after entry setup removes Welcome-only copy and fonts settle.
     await entranceReady;
@@ -24,11 +27,11 @@ document.querySelector(".site-header")?.addEventListener("click", event => {
   if (!event.target.closest(".brand, .header-home")) return;
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || document.documentElement.dataset.intro !== "complete") return;
   event.preventDefault();
-  entranceModule.then(({returnToWelcome}) => returnToWelcome(reducedMotion, {focus:event.detail === 0}));
+  showWelcome({focus:event.detail === 0});
 });
 addEventListener("hashchange", () => {
   if ((!location.hash || location.hash === "#top") && document.documentElement.dataset.intro === "complete") {
-    entranceModule.then(({returnToWelcome}) => returnToWelcome(reducedMotion, {pushHistory:false}));
+    showWelcome({pushHistory:false});
   }
 });
 addEventListener("pageshow", event => {
@@ -49,10 +52,134 @@ const entranceReady = entranceModule
     if (window.catalexIntroScrollRestoration) history.scrollRestoration = window.catalexIntroScrollRestoration;
   });
 setupDemoVideo(document.querySelector(".hero-demo-video"));
-setupCarousel();
-setupHighlightsOverlay();
+setupStoryNav();
+setupWorkspaceStage();
 setupWorkflowAnimation();
+setupFlipSection();
 setupWelcomeReturnGesture();
+
+function setPageTheme(isDark) {
+  const theme = isDark ? "dark" : "light";
+  if (root.dataset.theme === theme) return;
+  root.dataset.theme = theme;
+  themeColor.content = isDark ? "#09090b" : "#ffffff";
+}
+
+function showWelcome(options) {
+  entranceModule.then(({returnToWelcome}) => {
+    setPageTheme(false);
+    returnToWelcome(reducedMotion, options);
+  });
+}
+
+function setupFlipSection() {
+  const section = document.querySelector("#reviewer");
+  const navigation = document.querySelector(".role-nav");
+  if (!section || !navigation) return;
+
+  const stage = section.querySelector(".flip-stage");
+  const header = navigation.closest(".site-header");
+  const authorLink = navigation.querySelector('[data-role-link="author"]');
+  const reviewerLink = navigation.querySelector('[data-role-link="reviewer"]');
+  const front = section.querySelectorAll(".flip-copy-front, .flip-face-front");
+  const back = section.querySelectorAll(".flip-copy-back, .flip-face-back");
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const runway = () => Math.max(1, stage.offsetHeight - innerHeight);
+  let activeLink = authorLink;
+  let previousProgress;
+  let showingBack;
+  let frame = 0;
+
+  function update() {
+    let pastMidpoint;
+    if (reducedMotion.matches) {
+      pastMidpoint = section.getBoundingClientRect().top <= innerHeight * .55;
+    } else {
+      const raw = clamp(-stage.getBoundingClientRect().top / runway());
+      // Hold each face in place before and after the active rotation.
+      const t = clamp((raw - .12) / .72);
+      const eased = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      pastMidpoint = eased >= .5;
+      if (eased !== previousProgress) {
+        const angle = eased * 180;
+        const sinMid = Math.sin(angle * Math.PI / 180);
+        section.style.setProperty("--flip-angle", `${angle}deg`);
+        section.style.setProperty("--flip-scale", 1 - .065 * sinMid);
+        section.style.setProperty("--flip-tilt", `${2.5 * sinMid}deg`);
+        section.style.setProperty("--flip-front-opacity", clamp(1 - (eased - .32) / .18));
+        section.style.setProperty("--flip-back-opacity", clamp((eased - .50) / .18));
+        section.style.setProperty("--flip-glaze-front", .16 * sinMid);
+        section.style.setProperty("--flip-glaze-back", .18 * sinMid);
+        previousProgress = eased;
+      }
+    }
+
+    const backVisible = reducedMotion.matches || pastMidpoint;
+    if (backVisible !== showingBack) {
+      for (const item of front) item.setAttribute("aria-hidden", String(backVisible));
+      for (const item of back) item.setAttribute("aria-hidden", String(!backVisible));
+      showingBack = backVisible;
+    }
+
+    const isDark = root.dataset.intro === "complete" && pastMidpoint;
+    setPageTheme(isDark);
+    const nextLink = isDark ? reviewerLink : authorLink;
+    if (nextLink !== activeLink) {
+      activeLink.removeAttribute("aria-current");
+      nextLink.setAttribute("aria-current", "true");
+      activeLink = nextLink;
+    }
+  }
+
+  function scheduleUpdate() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      update();
+    });
+  }
+
+  function scrollToReviewer(behavior) {
+    const top = reducedMotion.matches
+      ? scrollY + section.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12
+      : scrollY + stage.getBoundingClientRect().top + runway() * .90;
+    scrollTo({top, behavior});
+    scheduleUpdate();
+  }
+
+  function settleReviewerAnchor() {
+    if (location.hash === "#reviewer" && root.dataset.intro === "complete") scrollToReviewer("instant");
+  }
+
+  document.addEventListener("click", event => {
+    const trigger = event.target.closest('.role-nav [data-role-link], [data-role-jump="reviewer"]');
+    if (!trigger || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = trigger.dataset.roleJump === "reviewer" ? reviewerLink : trigger;
+    event.preventDefault();
+    history.replaceState(history.state, "", link.hash);
+    const behavior = reducedMotion.matches ? "instant" : "smooth";
+    if (link === reviewerLink) scrollToReviewer(behavior);
+    else scrollTo({top:0, behavior});
+  });
+
+  addEventListener("scroll", scheduleUpdate, {passive:true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  reducedMotion.addEventListener("change", scheduleUpdate);
+  new MutationObserver(scheduleUpdate).observe(root, {attributes:true, attributeFilter:["data-intro"]});
+  addEventListener("hashchange", () => {
+    if (location.hash === "#reviewer" && !Number.isFinite(history.state?.catalexMainScroll)) {
+      requestAnimationFrame(settleReviewerAnchor);
+    }
+  });
+  if (location.hash === "#reviewer" && !restoringMainScroll) {
+    const loaded = document.readyState === "complete" ? Promise.resolve()
+      : new Promise(resolve => addEventListener("load", resolve, {once:true}));
+    // Let native fragment navigation and font layout finish before placing the sticky window.
+    Promise.all([loaded, entranceReady, document.fonts.ready]).then(() => requestAnimationFrame(settleReviewerAnchor));
+  }
+  update();
+}
 
 function setupWelcomeReturnGesture() {
   const root = document.documentElement;
@@ -92,7 +219,7 @@ function setupWelcomeReturnGesture() {
 
   function returnHome(focus = false) {
     reset(true);
-    entranceModule.then(({returnToWelcome}) => returnToWelcome(reducedMotion, {focus}));
+    showWelcome({focus});
   }
 
   function isNestedScroll(target) {
@@ -306,315 +433,181 @@ function setupWorkflowAnimation() {
   replay.addEventListener("click", play);
 }
 
-function setupCarousel() {
-	const track = document.querySelector(".highlight-track");
-	const cards = [...track.querySelectorAll(".highlight-card")];
-	const dots = document.querySelector(".carousel-dots");
-	const nextButton = document.querySelector("#highlight-next");
-	const previousButton = document.querySelector("#highlight-prev");
-	let index = 0;
-	function updateDots() {
-		previousButton.disabled = index === 0;
-		const last = index === cards.length - 1;
-		nextButton.setAttribute("aria-label", last ? "Start over" : "Next highlight");
-		nextButton.querySelector("span").textContent = last ? "Start over" : "Next";
-		nextButton.querySelector("path").setAttribute("d", last
-			? "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"
-			: "M5 12h14m-7-7 7 7-7 7");
-		[...dots.children].forEach((dot, i) =>
-			dot.setAttribute("aria-pressed", i === index),
-		);
-	}
-	function goTo(next) {
-		index = next < 0 ? 0 : next % cards.length;
-		const padding = parseFloat(getComputedStyle(track).paddingLeft);
-		track.scrollTo({
-			left: cards[index].offsetLeft - track.offsetLeft - padding,
-			behavior: reducedMotion.matches ? "instant" : "smooth",
-		});
-		updateDots();
-	}
-	cards.forEach((card, i) => {
-		card.setAttribute("aria-roledescription", "slide");
-		card.setAttribute("aria-label", `${i + 1} of ${cards.length}`);
-		const dot = document.createElement("button");
-		const mark = document.createElement("span");
-		mark.setAttribute("aria-hidden", "true");
-		dot.append(mark);
-		dot.setAttribute(
-			"aria-label",
-			`Highlight ${i + 1}: ${card.querySelector("h3").textContent}`,
-		);
-		dot.addEventListener("click", () => goTo(i));
-		dots.append(dot);
-	});
-	updateDots();
-	document
-		.querySelector("#highlight-prev")
-		.addEventListener("click", () => goTo(index - 1));
-	document
-		.querySelector("#highlight-next")
-		.addEventListener("click", () => goTo(index + 1));
-	track.addEventListener("keydown", (event) => {
-		if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
-			event.preventDefault();
-			goTo(index + (event.key === "ArrowRight" ? 1 : -1));
-		}
-	});
-	track.addEventListener(
-		"scroll",
-		() => {
-			const padding = parseFloat(getComputedStyle(track).paddingLeft);
-			const nearest = cards.reduce(
-				(best, card, i) =>
-					Math.abs(
-						card.offsetLeft - track.offsetLeft - padding - track.scrollLeft,
-					) <
-					Math.abs(
-						cards[best].offsetLeft -
-							track.offsetLeft -
-							padding -
-							track.scrollLeft,
-					)
-						? i
-						: best,
-				0,
-			);
-			index = nearest;
-			updateDots();
-		},
-		{ passive: true },
-	);
+function setupStoryNav() {
+  const chapters = [...document.querySelectorAll(".story-chapter")];
+  let activeLink;
+  let frame = 0;
+
+  function update() {
+    frame = 0;
+    const marker = innerHeight * .35;
+    const chapter = chapters.findLast(item => item.getBoundingClientRect().top <= marker) ?? chapters[0];
+    const link = document.querySelector(`.story-nav a[href="#${chapter.id}"]`);
+    if (link === activeLink) return;
+    activeLink?.removeAttribute("aria-current");
+    link.setAttribute("aria-current", "location");
+    activeLink = link;
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  document.addEventListener("click", event => {
+    const link = event.target.closest('.story-nav a, .glance-card[href^="#chapter-"], .glance-card[href="#your-agent"]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const chapter = document.getElementById(link.hash.slice(1));
+    if (!chapter) return;
+    event.preventDefault();
+    history.replaceState(history.state, "", link.hash);
+    if (event.detail === 0) chapter.focus({preventScroll: true});
+    // Use the chapter margin without adding the root scroll padding.
+    const offset = chapter.classList.contains("workspace-stage") && matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)").matches
+      ? 0
+      : parseFloat(getComputedStyle(chapter).scrollMarginTop);
+    const top = scrollY + chapter.getBoundingClientRect().top - offset;
+    scrollTo({top, behavior: reducedMotion.matches ? "instant" : "smooth"});
+  });
+
+  addEventListener("scroll", scheduleUpdate, {passive: true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+  update();
 }
 
-function setupHighlightsOverlay() {
-  const opener = document.querySelector(".highlights-view-link");
-  let dialog;
-  let closing = false;
-  let overlayAnimation;
-  let returnFocus;
-  let cards;
-  let updateCurrent;
-  let wheelFrame = 0;
-  let wheelTarget = 0;
-  let wheelPosition = 0;
+function setupWorkspaceStage() {
+  const stage = document.querySelector(".workspace-stage");
+  if (!stage) return;
 
-  function stopWheelScroll() {
-    cancelAnimationFrame(wheelFrame);
-    wheelFrame = 0;
+  const sticky = stage.querySelector(".workspace-sticky");
+  const copies = stage.querySelectorAll(".workspace-beat-copy");
+  const split = stage.querySelector(".win-split");
+  const expanded = stage.querySelector(".win-expanded");
+  const popout = stage.querySelector(".workspace-popout-win");
+  const steps = stage.querySelector(".workspace-steps");
+  const buttons = steps.querySelectorAll("button");
+  const scrollStage = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)");
+  const stops = [.04, .48, .95];
+  let frame = 0;
+
+  const clamp01 = value => Math.max(0, Math.min(1, value));
+  const ease = t => t * t * (3 - 2 * t);
+
+  function setMotion(expand, pop, breathe = 0) {
+    stage.style.setProperty("--ws-expand", expand.toFixed(4));
+    stage.style.setProperty("--ws-pop", pop.toFixed(4));
+    stage.style.setProperty("--ws-breathe", breathe.toFixed(4));
   }
 
-  function readingTop() {
-    if (!matchMedia("(max-width: 820px)").matches) return 80;
-    return 80 + dialog.querySelector(".highlights-menu").offsetHeight + dialog.querySelector(".highlights-stage").offsetHeight;
-  }
-
-  function updateReadingSpace() {
-    const height = Math.max(0, innerHeight - readingTop());
-    const track = dialog.querySelector(".highlight-track");
-    track.style.paddingTop = `${Math.max(0, (height - cards[0].offsetHeight) / 2)}px`;
-    track.style.paddingBottom = `${Math.max(0, (height - cards.at(-1).offsetHeight) / 2)}px`;
-  }
-
-  function jumpTo(index, behavior = "instant") {
-    stopWheelScroll();
-    updateReadingSpace();
-    const rect = cards[index].getBoundingClientRect();
-    const center = readingTop() + (innerHeight - readingTop()) / 2;
-    dialog.scrollTo({top: dialog.scrollTop + rect.top + rect.height / 2 - center, behavior});
-    updateCurrent();
-  }
-
-  function createOverlay() {
-    dialog = document.createElement("dialog");
-    dialog.className = "highlights-view";
-    dialog.setAttribute("aria-labelledby", "highlights-overlay-title");
-    dialog.innerHTML = `<div class="highlights-overlay-content">
-      <div class="section-topline"><h2 id="highlights-overlay-title"></h2>
-      <button type="button" class="button highlights-close" aria-label="Close" autofocus><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-      <div class="highlights-detail-layout"><nav class="highlights-menu" aria-label="Highlight sections"><ol></ol></nav></div>
-    </div>`;
-    // The carousel remains in place; both views use the same source content.
-    const track = document.querySelector(".highlight-track").cloneNode(true);
-    for (const attr of ["role", "aria-roledescription", "aria-label", "tabindex"]) track.removeAttribute(attr);
-    const menu = dialog.querySelector(".highlights-menu");
-    const stage = document.createElement("div");
-    stage.className = "highlights-stage";
-    const visuals = [];
-    cards = [...track.querySelectorAll(".highlight-card")];
-    const links = cards.map((card, index) => {
-      card.id = `highlight-${card.dataset.scene}`;
-      card.removeAttribute("aria-label");
-      card.removeAttribute("aria-roledescription");
-      const oldHeading = card.querySelector("h3");
-      const heading = document.createElement("h2");
-      heading.id = `${card.id}-title`;
-      heading.textContent = oldHeading.textContent;
-      oldHeading.replaceWith(heading);
-      card.setAttribute("aria-labelledby", heading.id);
-      const visual = card.querySelector(".card-visual");
-      visual.dataset.scene = card.dataset.scene;
-      visual.setAttribute("aria-hidden", "true");
-      visual.querySelector("img").loading = "eager";
-      stage.append(visual);
-      visuals.push(visual);
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      link.href = `#${card.id}`;
-      const label = document.createElement("span");
-      label.textContent = {write: "Editor", git: "Git", agent: "Context", review: "Review", comments: "Comments", history: "Rewind"}[card.dataset.scene] || heading.textContent;
-      const measure = label.cloneNode(true);
-      measure.className = "menu-label-measure";
-      measure.setAttribute("aria-hidden", "true");
-      link.append(label, measure);
-      link.addEventListener("click", event => {
-        event.preventDefault();
-        jumpTo(index, reducedMotion.matches ? "instant" : "smooth");
-      });
-      item.append(link);
-      menu.querySelector("ol").append(item);
-      return link;
+  function setBeat(beat, syncMotion = false) {
+    const state = String(beat);
+    if (syncMotion) {
+      setMotion(beat >= 1 ? 1 : 0, beat === 2 ? 1 : 0, 0);
+    }
+    if (stage.dataset.workspaceBeat === state) return;
+    stage.dataset.workspaceBeat = state;
+    copies.forEach(copy => {
+      const active = copy.dataset.beat === state;
+      copy.dataset.active = active;
+      copy.setAttribute("aria-hidden", String(!active));
     });
-    dialog.querySelector(".highlights-detail-layout").append(stage, track);
-    document.body.append(dialog);
-    let queued = false;
-    let activeIndex = -1;
-    updateCurrent = () => {
-      queued = false;
-      const center = readingTop() + (innerHeight - readingTop()) / 2;
-      let current = 0;
-      let distance = Infinity;
-      cards.forEach((card, i) => {
-        const rect = card.getBoundingClientRect();
-        const next = Math.abs(rect.top + rect.height / 2 - center);
-        if (next < distance) { current = i; distance = next; }
-      });
-      if (dialog.scrollTop > 0 && dialog.scrollTop + dialog.clientHeight >= dialog.scrollHeight - 2) current = cards.length - 1;
-      if (current === activeIndex) return;
-      activeIndex = current;
-      visuals.forEach((visual, i) => {
-        visual.classList.toggle("is-active", i === current);
-        visual.setAttribute("aria-hidden", String(i !== current));
-        cards[i].classList.toggle("is-active", i === current);
-      });
-      links.forEach((link, i) => {
-        if (i === current) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
-      });
-      if (menu.scrollWidth > menu.clientWidth) {
-        const link = links[current];
-        menu.scrollTo({left: link.offsetLeft - menu.offsetLeft - (menu.clientWidth - link.offsetWidth) / 2, behavior: "instant"});
-      }
-    };
-    const scheduleUpdate = () => {
-      if (dialog.open && !queued) { queued = true; requestAnimationFrame(updateCurrent); }
-    };
-    dialog.addEventListener("scroll", scheduleUpdate, {passive: true});
-    // A lighter wheel response gives each description time to settle into focus.
-    dialog.addEventListener("wheel", event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      if (menu.contains(event.target) && (menu.scrollWidth > menu.clientWidth || menu.scrollHeight > menu.clientHeight)) return;
-      event.preventDefault();
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? dialog.clientHeight : 1;
-      const delta = event.deltaY * unit * .55;
-      if (reducedMotion.matches) {
-        stopWheelScroll();
-        dialog.scrollBy({top: delta, behavior: "instant"});
-        return;
-      }
-      if (!wheelFrame) wheelTarget = wheelPosition = dialog.scrollTop;
-      wheelTarget = Math.max(0, Math.min(dialog.scrollHeight - dialog.clientHeight, wheelTarget + delta));
-      if (wheelFrame) return;
-      let previous = performance.now();
-      const step = now => {
-        const remaining = wheelTarget - wheelPosition;
-        if (Math.abs(remaining) <= 2) {
-          dialog.scrollTop = wheelTarget;
-          wheelFrame = 0;
-          return;
-        }
-        wheelPosition += remaining * (1 - Math.exp(-(now - previous) / 75));
-        dialog.scrollTop = wheelPosition;
-        previous = now;
-        wheelFrame = requestAnimationFrame(step);
-      };
-      wheelFrame = requestAnimationFrame(step);
-    }, {passive: false});
-    dialog.addEventListener("touchstart", stopWheelScroll, {passive: true});
-    dialog.addEventListener("pointerdown", stopWheelScroll);
-    dialog.addEventListener("keydown", stopWheelScroll);
-    addEventListener("resize", () => {
-      if (dialog.open) { updateReadingSpace(); scheduleUpdate(); }
-    });
-    dialog.querySelector(".highlights-close").addEventListener("click", closeOverlay);
-    dialog.addEventListener("cancel", event => { event.preventDefault(); closeOverlay(); });
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
+    split.setAttribute("aria-hidden", String(beat !== 0));
+    expanded.setAttribute("aria-hidden", String(beat === 0));
+    popout.setAttribute("aria-hidden", String(beat !== 2));
   }
 
-  async function openOverlay(requestedScene) {
-    if (!dialog) createOverlay();
-    await document.fonts.ready;
-    if (dialog.open) return;
-    dialog.querySelector("#highlights-overlay-title").textContent = document.querySelector("#highlights-title").textContent;
-    returnFocus = document.activeElement;
-    document.documentElement.classList.add("highlights-open");
-    dialog.style.opacity = reducedMotion.matches ? "1" : "0";
-    dialog.showModal();
-    const selected = [...document.querySelectorAll(".carousel-dots button")].findIndex(dot => dot.getAttribute("aria-pressed") === "true");
-    const requested = cards.findIndex(card => card.dataset.scene === requestedScene);
-    jumpTo(requested >= 0 ? requested : Math.max(0, selected));
-    if (!reducedMotion.matches) {
-      overlayAnimation = dialog.animate([{opacity: 0}, {opacity: 1}], {
-        duration: 200, easing: "ease-out", fill: "both",
-      });
+  function scrollRange() {
+    const start = scrollY + stage.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+    const distance = Math.max(1, stage.offsetHeight - sticky.offsetHeight);
+    return {start, distance};
+  }
+
+  function update() {
+    frame = 0;
+    if (!scrollStage.matches) {
+      const current = Number(stage.dataset.workspaceBeat ?? 0);
+      setMotion(current >= 1 ? 1 : 0, current === 2 ? 1 : 0, 0);
+      return;
+    }
+    const {start, distance} = scrollRange();
+    const progress = clamp01((scrollY - start) / distance);
+    const expand = ease(clamp01((progress - .20) / .24));
+    const pop = ease(clamp01((progress - .56) / .32));
+    const breathe = Math.sin(expand * Math.PI);
+    setMotion(expand, pop, breathe);
+    setBeat(progress < .32 ? 0 : progress < .68 ? 1 : 2);
+  }
+
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  buttons.forEach((button, beat) => button.addEventListener("click", () => {
+    if (!scrollStage.matches) {
+      setBeat(beat, true);
+      return;
+    }
+    const {start, distance} = scrollRange();
+    scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
+  }));
+
+  setBeat(0, true);
+  steps.hidden = false;
+  addEventListener("scroll", scheduleUpdate, {passive: true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  scrollStage.addEventListener("change", scheduleUpdate);
+  Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+  update();
+}
+
+function setupStoryScrollChoreography() {
+  const stages = [...document.querySelectorAll("[data-scroll-glide]")];
+  if (!stages.length) return;
+  let frame = 0;
+
+  function update() {
+    frame = 0;
+    if (reducedMotion.matches) {
+      for (const stage of stages) stage.style.setProperty("--glide", "1");
+      return;
+    }
+    const viewport = innerHeight;
+    const enterY = viewport * 1.02;
+    const settleY = viewport * .46;
+    const span = Math.max(1, enterY - settleY);
+    for (const stage of stages) {
+      const rect = stage.getBoundingClientRect();
+      const center = rect.top + Math.min(rect.height * .4, viewport * .28);
+      const raw = Math.max(0, Math.min(1, (enterY - center) / span));
+      const eased = 1 - Math.pow(1 - raw, 3);
+      stage.style.setProperty("--glide", eased.toFixed(4));
     }
   }
 
-  async function closeOverlay() {
-    if (closing) return;
-    closing = true;
-    stopWheelScroll();
-    const opacity = getComputedStyle(dialog).opacity;
-    overlayAnimation?.cancel();
-    dialog.style.opacity = opacity;
-    if (!reducedMotion.matches) {
-      overlayAnimation = dialog.animate([{opacity}, {opacity: 0}], {
-        duration: 160, easing: "ease-out", fill: "both",
-      });
-      await overlayAnimation.finished;
-    }
-    // Keep the final transparent frame until the dialog has left the top layer.
-    dialog.close();
-    overlayAnimation?.cancel();
-    overlayAnimation = undefined;
-    dialog.style.removeProperty("opacity");
-    document.documentElement.classList.remove("highlights-open");
-    returnFocus?.focus({preventScroll: true});
-    closing = false;
+  function scheduleUpdate() {
+    if (!frame) frame = requestAnimationFrame(update);
   }
 
-  opener.addEventListener("click", () => openOverlay());
-  // Existing preview links now open the overlay over the regular landing page.
-  const url = new URL(location.href);
-  if (url.searchParams.get("view") === "highlights") {
-    const scene = url.hash.replace("#highlight-", "");
-    url.searchParams.delete("view");
-    url.hash = "highlights";
-    history.replaceState(null, "", url);
-    document.querySelector("#highlights").scrollIntoView({behavior: "instant"});
-    opener.focus({preventScroll: true});
-    openOverlay(scene);
-  }
+  addEventListener("scroll", scheduleUpdate, {passive: true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  reducedMotion.addEventListener("change", scheduleUpdate);
+  Promise.all([entranceReady, document.fonts.ready]).then(scheduleUpdate);
+  update();
 }
+setupStoryScrollChoreography();
 
 // Reveal the landing page in small groups, without changing its layout.
 function setupScrollReveals() {
   if (reducedMotion.matches || !("IntersectionObserver" in window)) return;
   const groups = [
-    ["#highlights .section-topline", 0],
-    ["#highlights .highlight-track", 60],
-    ["#highlights .carousel-controls", 0],
-    [".agent-story", 0],
+    ["#highlights .glance-card", 0],
+    [".story-chapter .story-copy:not(.workspace-copy-stack)", 0],
     [".agent-figures", 70],
+    ["#reviewer-overview .reviewer-card", 0],
     ["#research-title", 0],
     [".research-intro", 50],
     [".research-principles li", 0],
@@ -669,18 +662,16 @@ function setupScrollReveals() {
 }
 setupScrollReveals();
 
-// Both recordings keep a complete still until actual playback starts.
+// Keep the poster visible until playback starts.
 function setupDemoVideo(video) {
-  if (!video || initializedDemoVideos.has(video)) return;
-  initializedDemoVideos.add(video);
-  const frame = video.closest(".hero-window, .card-visual");
-  const dialog = video.closest("dialog");
+  if (!video) return;
+  const frame = video.closest(".hero-window");
   const connection = navigator.connection;
   let inView = false;
   let loaded = false;
   let failed = false;
   let loadTimer;
-  const blockedReason = () => reducedMotion.matches ? "reduced-motion" : connection?.saveData ? "save-data" : !inView ? "offscreen" : document.hidden ? "hidden-tab" : document.documentElement.dataset.intro !== "complete" ? "welcome" : dialog ? (!dialog.open || frame.getAttribute("aria-hidden") === "true" ? "inactive" : null) : document.documentElement.classList.contains("highlights-open") ? "covered" : null;
+  const blockedReason = () => reducedMotion.matches ? "reduced-motion" : connection?.saveData ? "save-data" : !inView ? "offscreen" : document.hidden ? "hidden-tab" : document.documentElement.dataset.intro !== "complete" ? "welcome" : null;
   const eligible = () => !failed && !blockedReason();
   function fallback(reason = "load-error", detail = "") {
     frame.dataset.demoState = reason;
@@ -723,11 +714,7 @@ function setupDemoVideo(video) {
     inView = entries[0].isIntersecting && entries[0].intersectionRatio >= threshold;
     update();
   }, {threshold}).observe(video);
-  new MutationObserver(update).observe(document.documentElement, {attributes: true, attributeFilter: ["data-intro", "class"]});
-  if (dialog) {
-    new MutationObserver(update).observe(dialog, {attributes: true, attributeFilter: ["open"]});
-    new MutationObserver(update).observe(frame, {attributes: true, attributeFilter: ["aria-hidden"]});
-  }
+  new MutationObserver(update).observe(document.documentElement, {attributes: true, attributeFilter: ["data-intro"]});
   document.addEventListener("visibilitychange", update);
   reducedMotion.addEventListener("change", update);
   connection?.addEventListener?.("change", update);

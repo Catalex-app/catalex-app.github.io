@@ -124,10 +124,16 @@ test("arrival reveals an empty prompt; zoom, horizontal scrolling and dialogs ar
   await wheel(page, -80, {ctrlKey:true});
   await wheel(page, -80, {deltaX:100});
   await expect(hint).toBeHidden();
-  await page.getByRole("button", {name:"Expand", exact:true}).click();
+  await page.evaluate(() => {
+    const dialog = document.createElement("dialog");
+    dialog.dataset.testDialog = "1";
+    document.body.append(dialog);
+    dialog.showModal();
+  });
   await wheel(page, -1000);
   await expect(hint).toBeHidden();
   await page.keyboard.press("Escape");
+  await page.evaluate(() => document.querySelector("dialog[data-test-dialog]")?.remove());
   await atTop(page);
   await page.waitForTimeout(220);
   await wheel(page, -70);

@@ -6,8 +6,7 @@
 <title>Catalex — A catalyst for your next paper</title>
 <script>
 // Prepare before the first paint. If the main script cannot load, reveal the page.
-if ((!location.hash || location.hash === '#top') &&
-    !new URLSearchParams(location.search).has('view')) {
+if (!location.hash || location.hash === '#top') {
   const url = new URL(location.href);
   const replay = url.searchParams.get('playIntro') === '1';
   const skip = url.searchParams.get('playIntro') === '0';
@@ -72,54 +71,269 @@ if ((!location.hash || location.hash === '#top') &&
 <figcaption class="visually-hidden">Recorded demo: select the abstract and ask the agent to polish it. The response continues through Mini, Half, and Full views, then returns to Mini. Review the proposed changes and reject them to restore the original. No comments are shown.</figcaption>
 </figure>
 </section>
-<section id="highlights" class="highlights" aria-labelledby="highlights-title">
-<div class="container section-topline"><h2 id="highlights-title">Catalex highlights, at a glance.</h2><button type="button" class="button highlights-view-link" aria-haspopup="dialog"><span>Expand</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button></div>
-<div class="highlight-track" role="region" aria-roledescription="carousel" aria-label="Catalex highlights" tabindex="0">
-<article class="highlight-card" data-scene="write" data-visual="bleed"><div class="card-copy"><h3>A clean space to write.</h3><p>A minimal workspace for LaTeX and Markdown. <strong>Artisan mode</strong> for focused writing. <strong>Duet mode</strong> for agent collaboration.</p></div><div class="card-visual"><svg class="screenshot-window-controls" viewBox="0 0 1440 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg><img src="./assets/workspace-editor.jpg" alt="Catalex’s focused editor and PDF preview, without comments or the agent drawer" width="1440" height="914" loading="lazy"/></div></article>
-<article class="highlight-card" data-scene="git" data-visual="contained"><div class="card-copy"><h3>Full Git support.</h3><p>Commit, stash, and merge visually. Auto-detect your Git setup and sync with Overleaf, GitHub, or any Git remote.</p></div><div class="card-visual"><img src="./assets/git-actions.jpg" alt="Catalex’s Git actions pop-up with Commit, Push, Pull, Stash, Rebase, Reset, history, and remote settings" width="1676" height="822" loading="lazy"/></div></article>
-<article class="highlight-card" data-scene="agent" data-visual="contained"><div class="card-copy"><h3>The whole project, in context.</h3><p>Your agent can work with the whole project, your selections, and compilation errors.</p></div><div class="card-visual"><img src="./assets/agent-in-context.jpg" alt="Selected LaTeX text above the Half-mode agent panel, with the same source range attached to the input" width="1908" height="936" loading="lazy"/></div></article>
-<article class="highlight-card" data-scene="review" data-visual="contained"><div class="card-copy"><h3>Review each change.</h3><p>Your agent works in a separate draft. When it’s ready, you accept or reject each change before it reaches your project.</p></div><div class="card-visual"><img src="./assets/agent-review.jpg" alt="Catalex's actual change review with solid green accept and red reject actions" width="1716" height="840" loading="lazy"/></div></article>
-<article class="highlight-card" data-scene="comments" data-visual="contained"><div class="card-copy"><h3>Leave a comment.</h3><p>Yellow for you, violet for agents, with matching PDF highlights. Built-in MCP tools and skills let agents leave review notes and resolve anyone’s comments.</p><p class="card-note"><em>* Local-only, for personal notes and agent review. Not synced to Overleaf or GitHub.</em></p></div><div class="card-visual"><img src="./assets/comments-and-pdf.jpg" alt="Yellow human and violet agent comments beside the LaTeX source, with matching highlights in the compiled PDF" width="3360" height="1647" loading="lazy"/></div></article>
-<article class="highlight-card" data-scene="history" data-visual="bleed"><div class="card-copy"><h3>Oops? We’ve got you covered.</h3><p>Every open project gets a private local Git history in Catalex’s storage, separate from your repository. Rewind to an earlier version—whether it was your edit or your agent’s.</p></div><div class="card-visual"><svg class="screenshot-window-controls" viewBox="0 0 1200 620" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg><img src="./assets/rewind.jpg" alt="Catalex Rewind showing saved versions, a change preview, and the Restore button alongside a timeline of agent changes and local edits" width="3600" height="1860" loading="lazy"/></div></article>
-
-
-
-</div>
-<div class="carousel-controls container">
-<button id="highlight-prev" class="carousel-direction" disabled aria-label="Previous highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg><span>Previous</span></button>
-<div class="carousel-dots" role="group" aria-label="Choose highlight"></div>
-<button id="highlight-next" class="carousel-direction" aria-label="Next highlight"><span>Next</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
-</div>
-</section>
-<section id="your-agent" class="agent-section container" aria-labelledby="agent-title">
-  <div class="agent-story">
-    <h2 id="agent-title">Light harness.<br>Deep integration.</h2>
-    <p class="agent-intro">Work with Codex, Claude Code, or Pi, using your existing subscription.</p>
-    <dl class="agent-contributions">
-      <div><dt>A built-in draft sandbox.</dt><dd>Catalex preserves your agent’s native tools, skills, and project instructions. An internal worktree provides a separate draft sandbox where it can work while you keep writing. When ready, it brings the changes back for review, without asking you to approve every edit along the way.</dd></div>
-      <div><dt>App access and control for your agent.</dt><dd>Catalex gives your agent access to the app, beyond the source files. Built-in MCP tools let it compile, inspect the PDF, and add or resolve comments. A dedicated agent UI keeps its work and your review close at hand.</dd></div>
-    </dl>
-  </div>
-  <div class="agent-figures">
-    <figure class="agent-figure review-figure" aria-label="Agent draft and review workflow">
-      <div class="review-flow" role="img" aria-label="Flow runs upward along the user’s project history. The user keeps writing on the white branch while the agent works on a violet worktree branch. Both enter the user’s approval step, backed by a three-way merge. The agent’s worktree uses separate, temporary, private storage. Only accepted edits leave the review, curving back to the green node on the user’s main branch before continuing upward.">
-        <svg class="flow-lines" viewBox="0 0 400 480" fill="none" preserveAspectRatio="none" aria-hidden="true">
-          <path class="author-line" d="M112 460V222"/>
-          <path class="draft-line" d="M112 430C112 385 240 385 240 340V222"/>
-          <path class="accepted-line" d="M176 158C176 118 112 118 112 78V20"/>
-        </svg>
-        <span class="flow-node author-node flow-start" aria-hidden="true"></span>
-        <span class="flow-node author-node flow-edit" aria-hidden="true"></span>
-        <span class="flow-node draft-node" aria-hidden="true"></span>
-        <span class="flow-node accepted-node" aria-hidden="true"></span>
-        <span class="flow-label flow-project">User’s project</span>
-        <span class="flow-label flow-author">User keeps writing</span>
-        <span class="flow-label flow-accepted">Accepted edits</span>
-        <div class="flow-agent-step"><strong>Agent’s worktree</strong><span>Separate, temporary, private storage.</span></div>
-        <div class="review-gate"><strong>User’s approval</strong><span>3-way merge</span></div>
+<section id="highlights" class="glance-section container" aria-labelledby="highlights-title">
+  <h2 id="highlights-title">Catalex, at a glance.</h2>
+  <div class="glance-grid">
+    <a class="glance-card" href="#chapter-workspace">
+      <div class="glance-copy">
+        <h3>Write</h3>
+        <p>Two columns at most for LaTeX and Markdown—expand or pop out anytime.</p>
       </div>
-      <button class="flow-replay" type="button" aria-label="Replay workflow animation" title="Replay animation" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6"/></svg></button>
-    </figure>
+      <div class="glance-preview">
+        <img src="./assets/workspace-editor.jpg" width="1440" height="914" alt="" loading="lazy"/>
+      </div>
+    </a>
+    <a class="glance-card" href="#chapter-context">
+      <div class="glance-copy">
+        <h3>Collaborate</h3>
+        <p>Project and PDF context, inline comments, and a safe draft sandbox.</p>
+      </div>
+      <div class="glance-preview">
+        <img src="./assets/agent-review.jpg" width="1716" height="840" alt="" loading="lazy"/>
+      </div>
+    </a>
+    <a class="glance-card" href="#chapter-rewind">
+      <div class="glance-copy">
+        <h3>Recover &amp; sync</h3>
+        <p>Private local Rewind plus offline Git and visual merges for Overleaf.</p>
+      </div>
+      <div class="glance-preview">
+        <img src="./assets/git-merge.jpg" width="1300" height="730" alt="" loading="lazy"/>
+      </div>
+    </a>
+    <a class="glance-card glance-card-reviewer" href="#reviewer" data-role-jump="reviewer">
+      <div class="glance-copy">
+        <h3>Review</h3>
+        <p>On the flip side, a dedicated dark space mirrored for peer review.</p>
+      </div>
+      <svg class="glance-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"/></svg>
+      <div class="glance-preview">
+        <img src="./assets/reviewer-hero.svg" width="1440" height="914" alt="" loading="lazy"/>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section id="author-story" class="story-section container" aria-label="Author workflow">
+  <div class="story-layout">
+    <div class="story-nav-rail">
+      <nav class="story-nav" aria-label="Author sections">
+        <ol>
+          <li><a href="#chapter-workspace"><span>Workspace</span><span class="menu-label-measure" aria-hidden="true">Workspace</span></a></li>
+          <li><a href="#chapter-context"><span>Context</span><span class="menu-label-measure" aria-hidden="true">Context</span></a></li>
+          <li><a href="#chapter-comments"><span>Comments</span><span class="menu-label-measure" aria-hidden="true">Comments</span></a></li>
+          <li><a href="#your-agent"><span>Sandbox</span><span class="menu-label-measure" aria-hidden="true">Sandbox</span></a></li>
+          <li><a href="#chapter-rewind"><span>Rewind</span><span class="menu-label-measure" aria-hidden="true">Rewind</span></a></li>
+          <li><a href="#chapter-git"><span>Git &amp; Sync</span><span class="menu-label-measure" aria-hidden="true">Git &amp; Sync</span></a></li>
+        </ol>
+        <div class="story-nav-footer">
+          <button type="button" class="story-nav-reviewer" data-role-jump="reviewer">
+            <span>Reviewer</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-7-7 7 7 7-7"/></svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+    <div class="story-chapters">
+      <article id="chapter-workspace" class="story-chapter workspace-stage" tabindex="-1">
+        <div class="workspace-sticky">
+          <div class="story-copy story-copy-centered workspace-copy-stack">
+            <div class="workspace-beat-copy" data-beat="0" data-active="true">
+              <h3>Two columns, at most.</h3>
+              <p>One file beside its PDF—not an IDE crowded with tabs. <strong>Artisan mode</strong> for quiet focus. <strong>Duet mode</strong> for agent collaboration.</p>
+            </div>
+            <div class="workspace-beat-copy" data-beat="1" aria-hidden="true">
+              <h3>Double-click to expand.</h3>
+              <p>Give either panel the whole window whenever you want uninterrupted space on a laptop screen.</p>
+            </div>
+            <div class="workspace-beat-copy" data-beat="2" aria-hidden="true">
+              <h3>Option + double-click to pop out.</h3>
+              <p>Detach any panel—or Settings—into its own window whenever you want multi-window room.</p>
+            </div>
+          </div>
+          <div class="workspace-window-frame">
+            <figure class="workspace-viewport">
+              <div class="workspace-main-win">
+                <img class="win-split" src="./assets/workspace-editor.jpg" width="1440" height="914" alt="Catalex’s LaTeX editor and PDF preview side by side" loading="lazy"/>
+                <img class="win-expanded" src="./assets/workspace-expanded.jpg" width="1440" height="914" alt="The LaTeX editor expanded to fill the workspace" loading="lazy" aria-hidden="true"/>
+                <svg class="screenshot-window-controls" viewBox="0 0 1440 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
+              </div>
+              <div class="workspace-popout-win" aria-hidden="true">
+                <img src="./assets/workspace-popout-pdf.jpg" width="760" height="914" alt="The compiled PDF detached into its own window" loading="lazy"/>
+                <svg class="screenshot-window-controls" viewBox="0 0 760 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
+              </div>
+            </figure>
+          </div>
+          <div class="workspace-steps segmented" role="group" aria-label="Workspace layout" hidden>
+            <button type="button" aria-pressed="true">Two columns</button>
+            <button type="button" aria-pressed="false">Expand</button>
+            <button type="button" aria-pressed="false">Pop out</button>
+          </div>
+        </div>
+      </article>
+
+      <article id="chapter-context" class="story-chapter" tabindex="-1">
+        <div class="story-copy story-copy-centered">
+          <h3>Source and PDF, right in context.</h3>
+          <p>Your agent sees the whole project and its compilation errors. Select text in LaTeX or the compiled PDF to attach it straight to the drawer.</p>
+        </div>
+        <div class="story-stage" data-scroll-glide="frame">
+          <figure class="story-visual">
+            <img src="./assets/agent-in-context.jpg" width="1908" height="936" alt="Selected text above the Half-mode agent panel, with the same range attached to the input" loading="lazy"/>
+          </figure>
+        </div>
+      </article>
+
+      <article id="chapter-comments" class="story-chapter" tabindex="-1">
+        <div class="story-copy story-copy-centered">
+          <h3>Leave a comment, right where you selected.</h3>
+          <p>Yellow for you, violet for agents, with matching PDF highlights. Built-in MCP tools let agents leave review notes and resolve comments.</p>
+          <p class="card-note"><em>* Local-only, for personal notes and agent review. Not synced to Overleaf or GitHub.</em></p>
+        </div>
+        <div class="story-stage" data-scroll-glide="frame">
+          <figure class="story-visual">
+            <img src="./assets/comments-and-pdf.jpg" width="3360" height="1647" alt="Yellow human and violet agent comments beside the LaTeX source, with matching highlights in the compiled PDF" loading="lazy"/>
+          </figure>
+        </div>
+      </article>
+
+      <article id="your-agent" class="story-chapter story-chapter-sandbox" tabindex="-1" aria-labelledby="agent-title">
+        <div class="sandbox-overview">
+          <div class="sandbox-left">
+            <div class="agent-story story-copy">
+              <h3 id="agent-title">Light harness.<br>Safe draft sandbox.</h3>
+              <p>Use Codex, Claude Code, or Pi with your existing subscription, skills, and project instructions. Your agent compiles, inspects PDFs, and drafts inside a separate Git worktree while you keep writing—accept or reject each change before it reaches your paper.</p>
+            </div>
+            <div class="story-stage story-stage-compact" data-scroll-glide="frame">
+              <figure class="story-visual story-visual-review">
+                <img src="./assets/agent-review.jpg" width="1716" height="840" alt="Catalex’s change review with solid green accept and red reject actions" loading="lazy"/>
+              </figure>
+            </div>
+          </div>
+          <div class="agent-figures">
+            <figure class="agent-figure review-figure" aria-label="Agent draft and review workflow">
+              <div class="review-flow" role="img" aria-label="Flow runs upward along the user’s project history. The user keeps writing on the white branch while the agent works on a violet worktree branch. Both enter the user’s approval step, backed by a three-way merge. The agent’s worktree uses separate, temporary, private storage. Only accepted edits leave the review, curving back to the green node on the user’s main branch before continuing upward.">
+                <svg class="flow-lines" viewBox="0 0 400 480" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="author-line" d="M112 460V222"/>
+                  <path class="draft-line" d="M112 430C112 385 240 385 240 340V222"/>
+                  <path class="accepted-line" d="M176 158C176 118 112 118 112 78V20"/>
+                </svg>
+                <span class="flow-node author-node flow-start" aria-hidden="true"></span>
+                <span class="flow-node author-node flow-edit" aria-hidden="true"></span>
+                <span class="flow-node draft-node" aria-hidden="true"></span>
+                <span class="flow-node accepted-node" aria-hidden="true"></span>
+                <span class="flow-label flow-project">User’s project</span>
+                <span class="flow-label flow-author">User keeps writing</span>
+                <span class="flow-label flow-accepted">Accepted edits</span>
+                <div class="flow-agent-step"><strong>Agent’s worktree</strong><span>Separate, temporary, private storage.</span></div>
+                <div class="review-gate"><strong>User’s approval</strong><span>3-way merge</span></div>
+              </div>
+              <button class="flow-replay" type="button" aria-label="Replay workflow animation" title="Replay animation" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6"/></svg></button>
+            </figure>
+          </div>
+        </div>
+      </article>
+
+      <article id="chapter-rewind" class="story-chapter" tabindex="-1">
+        <div class="story-copy story-copy-centered">
+          <h3>Oops? We’ve got you covered.</h3>
+          <p>Catalex keeps a private local Git history for every open project. Rewind to an earlier version—whether the edit was yours or your agent’s.</p>
+        </div>
+        <div class="story-stage story-stage-stack" data-scroll-glide="stack">
+          <div class="rewind-stack">
+            <span class="rewind-ghost rewind-ghost-far" aria-hidden="true"></span>
+            <span class="rewind-ghost rewind-ghost-near" aria-hidden="true"></span>
+            <figure class="story-visual story-visual-window">
+              <svg class="screenshot-window-controls" viewBox="0 0 1200 620" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
+              <img src="./assets/rewind.jpg" width="3600" height="1860" alt="Catalex Rewind showing saved versions, a change preview, and the Restore button alongside a timeline of agent changes and local edits" loading="lazy"/>
+            </figure>
+          </div>
+        </div>
+      </article>
+
+      <article id="chapter-git" class="story-chapter" tabindex="-1">
+        <div class="story-copy story-copy-centered">
+          <h3>Work offline. Sync without breaking anyone’s flow.</h3>
+          <p>Commit, push, pull, stash, rebase, and reset from Catalex, with visual three-way merges. Write locally with your agent, then sync with Overleaf, GitHub, or any Git remote.</p>
+        </div>
+        <div class="story-stage story-stage-pair" data-scroll-glide="pair">
+          <div class="story-visual-pair">
+            <figure class="story-visual story-visual-back">
+              <img src="./assets/git-actions.jpg" width="1676" height="822" alt="Catalex’s Git actions pop-up with Commit, Push, Pull, Stash, Rebase, Reset, history, and remote settings" loading="lazy"/>
+            </figure>
+            <figure class="story-visual story-visual-front">
+              <img src="./assets/git-merge.jpg" width="1300" height="730" alt="Catalex’s visual three-way Git merge conflict resolver" loading="lazy"/>
+            </figure>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="reviewer" class="flip-section" aria-labelledby="reviewer-flip-title">
+  <div class="flip-stage">
+    <div class="flip-sticky container">
+      <div class="flip-header">
+        <div class="flip-copy flip-copy-front">
+          <h2>Every paper has two sides.</h2>
+          <p class="flip-subtitle">Keep scrolling to flip from writing to reviewing.</p>
+        </div>
+        <div class="flip-copy flip-copy-back" aria-hidden="true">
+          <h2 id="reviewer-flip-title">On the <em>flip side</em>, a space to review.</h2>
+          <p class="flip-subtitle">The same local workspace, mirrored for reading and peer review.</p>
+        </div>
+      </div>
+      <div class="flip-scene-frame">
+        <div class="flip-scene">
+          <div class="flip-card">
+            <figure class="flip-face flip-face-front" aria-label="Catalex Author workspace window">
+              <svg class="hero-window-controls" viewBox="0 0 1440 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
+              <img src="./assets/workspace-editor.jpg" width="1440" height="914" alt="Catalex Author workspace with LaTeX editor on the left and compiled PDF on the right." loading="lazy"/>
+            </figure>
+            <figure class="flip-face flip-face-back" aria-label="Catalex Reviewer workspace window" aria-hidden="true">
+              <svg class="hero-window-controls" viewBox="0 0 1440 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".22" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
+              <img src="./assets/reviewer-hero.svg" width="1440" height="914" alt="Catalex Reviewer workspace with manuscript PDF on the left and guided review panel on the right." loading="lazy"/>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="reviewer-overview" class="reviewer-section container" aria-labelledby="reviewer-overview-title">
+  <h2 id="reviewer-overview-title">Built for the other side of peer review.</h2>
+  <p class="reviewer-intro">Read the manuscript on the left and shape your review on the right.</p>
+  <div class="reviewer-grid">
+    <article class="reviewer-card">
+      <div class="reviewer-card-copy">
+        <h3>Guided stages, or freeform Markdown.</h3>
+        <p>Follow a structured review or draft notes in Markdown.</p>
+      </div>
+      <div class="reviewer-card-visual"><img src="./assets/reviewer-stages.svg" width="1676" height="822" alt="Reviewer panel showing the guided review stages." loading="lazy"/></div>
+    </article>
+    <article class="reviewer-card">
+      <div class="reviewer-card-copy">
+        <h3>A second reader grounded in the paper.</h3>
+        <p>Check a second reading of the manuscript against the source.</p>
+      </div>
+      <div class="reviewer-card-visual"><img src="./assets/reviewer-second-reader.svg" width="1908" height="936" alt="Second-reader panel beside the manuscript PDF." loading="lazy"/></div>
+    </article>
+    <article class="reviewer-card">
+      <div class="reviewer-card-copy">
+        <h3>Select a passage and ask in context.</h3>
+        <p>Discuss a specific passage while keeping the manuscript in view.</p>
+      </div>
+      <div class="reviewer-card-visual"><img src="./assets/reviewer-discussion.svg" width="1716" height="840" alt="Discussion panel with a passage selected in the manuscript." loading="lazy"/></div>
+    </article>
+    <article class="reviewer-card">
+      <div class="reviewer-card-copy">
+        <h3>Multi-round notes and review trace.</h3>
+        <p>Revisit earlier observations as the manuscript changes between rounds.</p>
+      </div>
+      <div class="reviewer-card-visual"><img src="./assets/reviewer-trace.svg" width="1716" height="840" alt="Review trace showing notes from multiple rounds." loading="lazy"/></div>
+    </article>
   </div>
 </section>
 

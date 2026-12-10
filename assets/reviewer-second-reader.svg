@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1908" height="936" viewBox="0 0 1908 936" fill="none">
+  <style>
+    .ui { font-family: Geist, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
+    .serif { font-family: Georgia, 'Times New Roman', serif; }
+    .mono { font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+
+  <rect width="1908" height="936" fill="#0c0c0f"/>
+  <text x="56" y="76" fill="#f4f4f5" class="ui" font-size="26" font-weight="600">Second Reader · Evidence Checks</text>
+    <rect x="1628" y="48" width="224" height="34" rx="17" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="1740.0" y="69.5" text-anchor="middle" fill="#a1a1aa" class="ui" font-size="13" font-weight="500">Grounded in supplied PDF only</text>
+
+  <!-- Card 1: Evidence-backed challenge -->
+  <rect x="56" y="114" width="880" height="768" rx="18" fill="#111115" stroke="#4c3575" stroke-width="1.4"/>
+    <rect x="92" y="148" width="224" height="30" rx="15" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="204.0" y="167.6" text-anchor="middle" fill="#ddd6fe" class="ui" font-size="13" font-weight="600">Challenge · Cited caveat</text>
+  <text x="92" y="218" fill="#71717a" class="mono" font-size="13">YOUR DRAFT POINT</text>
+  <rect x="92" y="234" width="808" height="122" rx="12" fill="#16161b" stroke="#27272a"/>
+    <text x="116" y="268" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">“The authors evaluate only synthetic benchmarks and omit any</text>
+  <text x="116" y="296" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">discussion of real-world sensor noise or latency degradation.”</text>
+
+  <text x="92" y="400" fill="#a78bfa" class="ui" font-size="14" font-weight="600">SECOND READER RESPONSE</text>
+    <text x="92" y="434" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">Two parts of this point conflict with the manuscript:</text>
+  <text x="92" y="463" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">1. Section 4.3 reports hardware trials on a physical arm (Table 4).</text>
+  <text x="92" y="492" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">2. Section 3.2 explicitly notes latency degradation above 120 ms.</text>
+  <text x="92" y="521" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">Consider scoping the critique to the limited diversity of hardware tasks.</text>
+
+  <rect x="92" y="576" width="808" height="148" rx="12" fill="#16161b" stroke="#27272a"/>
+  <rect x="92" y="576" width="4" height="148" rx="2" fill="#a78bfa"/>
+    <text x="118" y="610" fill="#a1a1aa" class="serif" font-size="16" font-weight="400">“Table 4 summarizes 40 physical trials on a 6-DoF tabletop arm under</text>
+  <text x="118" y="636" fill="#a1a1aa" class="serif" font-size="16" font-weight="400">uncalibrated lighting and injected Gaussian observation noise.”</text>
+    <rect x="118" y="676" width="128" height="28" rx="7" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="182.0" y="694.4" text-anchor="middle" fill="#ddd6fe" class="ui" font-size="12.5" font-weight="500">p. 7 · Section 4.3</text>
+    <rect x="258" y="676" width="128" height="28" rx="7" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="322.0" y="694.4" text-anchor="middle" fill="#ddd6fe" class="ui" font-size="12.5" font-weight="500">p. 4 · Section 3.2</text>
+
+    <rect x="92" y="774" width="198" height="44" rx="10" fill="#16161b" stroke="#27272a" stroke-width="1"/>
+  <text x="191.0" y="801.2" text-anchor="middle" fill="#f4f4f5" class="ui" font-size="15" font-weight="500">Keep my wording</text>
+    <rect x="306" y="774" width="246" height="44" rx="10" fill="#2e1f4d" stroke="#4c3575" stroke-width="1"/>
+  <text x="429.0" y="801.2" text-anchor="middle" fill="#ede9fe" class="ui" font-size="15" font-weight="600">Suggest revised wording</text>
+
+  <!-- Card 2: Concedes plainly when point holds -->
+  <rect x="972" y="114" width="880" height="768" rx="18" fill="#111115" stroke="#1f5136" stroke-width="1.4"/>
+    <rect x="1008" y="148" width="250" height="30" rx="15" fill="#122b1e" stroke="#1f5136" stroke-width="1"/>
+  <text x="1133.0" y="167.6" text-anchor="middle" fill="#4ade80" class="ui" font-size="13" font-weight="600">Holds · No changes suggested</text>
+  <text x="1008" y="218" fill="#71717a" class="mono" font-size="13">YOUR DRAFT POINT</text>
+  <rect x="1008" y="234" width="808" height="122" rx="12" fill="#16161b" stroke="#27272a"/>
+    <text x="1032" y="268" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">“The ablation table varies beam width but never isolates the</text>
+  <text x="1032" y="296" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">contribution of the learned verifier from the heuristic filter.”</text>
+
+  <text x="1008" y="400" fill="#4ade80" class="ui" font-size="14" font-weight="600">SECOND READER RESPONSE</text>
+    <text x="1008" y="434" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">This holds against the paper. Table 3 varies beam width (k = 2, 4, 8)</text>
+  <text x="1008" y="463" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">and horizon length, while always keeping the heuristic filter enabled.</text>
+  <text x="1008" y="492" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">Neither Section 4 nor Appendix B reports a verifier-only run.</text>
+  <text x="1008" y="521" fill="#f4f4f5" class="ui" font-size="17" font-weight="400">No changes to suggest—your point is accurate and specific.</text>
+
+  <rect x="1008" y="576" width="808" height="148" rx="12" fill="#16161b" stroke="#27272a"/>
+  <rect x="1008" y="576" width="4" height="148" rx="2" fill="#4ade80"/>
+    <text x="1034" y="610" fill="#a1a1aa" class="ui" font-size="16" font-weight="400">Checked: Section 4.2 (Ablations, p. 6), Table 3 (p. 6), and</text>
+  <text x="1034" y="636" fill="#a1a1aa" class="ui" font-size="16" font-weight="400">Appendix B (Additional Sensitivity Studies, p. 11).</text>
+    <rect x="1034" y="676" width="174" height="28" rx="7" fill="#122b1e" stroke="#1f5136" stroke-width="1"/>
+  <text x="1121.0" y="694.4" text-anchor="middle" fill="#4ade80" class="ui" font-size="12.5" font-weight="500">No objections invented</text>
+
+  <rect x="1008" y="768" width="808" height="58" rx="12" fill="#121216" stroke="#222228"/>
+  <text x="1032" y="803" fill="#71717a" class="ui" font-size="14.5">Your agreement or pushback decides—the assistant never edits your review directly.</text>
+
+</svg>

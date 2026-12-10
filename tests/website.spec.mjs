@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
 
+const workspaceHeadings = [
+  "Two columns, at most.",
+  "Double-click to expand.",
+  "Option + double-click to pop out.",
+];
+const workspaceSteps = ["Two columns", "Expand", "Pop out"];
+
 test("neutral page, real captures, and local links work under a Pages subpath", async ({
 	page,
 }) => {
@@ -14,7 +21,7 @@ test("neutral page, real captures, and local links work under a Pages subpath", 
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 		"A catalyst for your next paper.",
 	);
-	await expect(page.locator(".eyebrow")).toHaveCount(0);
+	await expect(page.locator(".eyebrow, .flip-kicker, .story-caption")).toHaveCount(0);
 	await expect(page.locator("#main .hero-actions")).toHaveCount(0);
 	const github=page.locator(".header-github");
 	await expect(github).toHaveAccessibleName("GitHub");
@@ -24,11 +31,18 @@ test("neutral page, real captures, and local links work under a Pages subpath", 
 	const githubBox=await github.boundingBox();
 	expect(githubBox.x).toBeGreaterThan(downloadBox.x+downloadBox.width);
 	expect(githubBox.height).toBeCloseTo(downloadBox.height,0);
-	await expect(page.locator(".highlight-card")).toHaveCount(6);
-	await expect(page.locator('.highlight-card[data-scene="write"] img')).toHaveAttribute("src","./assets/workspace-editor.jpg");
-	await expect(page.locator("#highlights video, #highlights .highlight-demo-replay")).toHaveCount(0);
+	await expect(page.locator("#highlights-title")).toHaveText("Catalex, at a glance.");
+	const cards = page.locator("#highlights .glance-card");
+	await expect(cards.locator("h3")).toHaveText(["Write", "Collaborate", "Recover & sync", "Review"]);
+	expect(await cards.evaluateAll(items => items.map(card => card.getAttribute("href"))))
+		.toEqual(["#chapter-workspace", "#chapter-context", "#chapter-rewind", "#reviewer"]);
 	await expect(page.locator("iframe")).toHaveCount(0);
-	await expect(page.locator(".highlight-card a")).toHaveCount(0);
+	const chapters = page.locator("#author-story article.story-chapter");
+	expect(await chapters.evaluateAll(items => items.map(chapter => chapter.id))).toEqual([
+		"chapter-workspace", "chapter-context", "chapter-comments", "your-agent", "chapter-rewind", "chapter-git",
+	]);
+	await expect(chapters.first().locator(".win-split")).toHaveAttribute("src", "./assets/workspace-editor.jpg");
+	await expect(page.locator("#chapter-git img")).toHaveCount(2);
 	expect(
 		await page.locator("body").evaluate((e) => getComputedStyle(e).color),
 	).toBe("rgb(24, 24, 27)");
@@ -40,47 +54,16 @@ test("neutral page, real captures, and local links work under a Pages subpath", 
 			.poll(() => image.evaluate((e) => e.complete && e.naturalWidth > 0))
 			.toBe(true);
 	}
+	const merge = page.locator('#chapter-git img[src="./assets/git-merge.jpg"]');
+	await expect(merge).toHaveAttribute("width", "1300");
+	await expect(merge).toHaveAttribute("height", "730");
+	expect(await merge.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([1300, 730]);
 	expect(failed).toEqual([]);
 	expect(errors).toEqual([]);
 });
 
-test("highlight navigation respects boundaries, restarts, and supports keys", async ({
-	page,
-}) => {
-	await page.emulateMedia({ reducedMotion: "reduce" });
-	await page.goto("./#main");
-	const dots = page.locator(".carousel-dots button");
-
-	await expect(page.getByRole("button", { name: "Previous highlight" })).toBeDisabled();
-	await page.locator(".highlight-track").focus();
-	await page.keyboard.press("ArrowLeft");
-	await expect(dots.first()).toHaveAttribute("aria-pressed", "true");
-	await dots.last().click();
-	await expect(page.getByRole("button", { name: "Previous highlight" })).toBeEnabled();
-	await expect(dots.last()).toHaveAttribute("aria-pressed", "true");
-	await expect(page.locator("#highlight-next span")).toHaveText("Start over");
-	await page.getByRole("button", { name: "Start over", exact: true }).click();
-	await expect(page.getByRole("button", { name: "Next highlight" })).toBeVisible();
-	await expect(dots.nth(0)).toHaveAttribute("aria-pressed", "true");
-	await expect(page.getByRole("button", { name: "Previous highlight" })).toBeDisabled();
-	await page.locator(".highlight-track").focus();
-	await page.keyboard.press("ArrowRight");
-	await expect(dots.nth(1)).toHaveAttribute("aria-pressed", "true");
-
-});
-
-test("highlights stay put until manually navigated", async ({ page }) => {
-	await page.clock.install();
-	await page.goto("./#main");
-	await page.locator(".highlight-track").scrollIntoViewIfNeeded();
-	await page.mouse.move(0, 0);
-	await page.clock.fastForward(30000);
-	await expect(page.locator(".carousel-dots button").first()).toHaveAttribute("aria-pressed", "true");
-	await expect(page.locator("#highlight-play")).toHaveCount(0);
-});
-
 for (const width of [360, 390, 768, 949, 1440]) {
-	test(`layout fits at ${width}px and highlights support keyboard navigation`, async ({
+	test(`layout fits at ${width}px and chapter links support keyboard navigation`, async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 1000 });
@@ -102,14 +85,22 @@ for (const width of [360, 390, 768, 949, 1440]) {
 		const contentBox = await page.locator('body').boundingBox();
 		expect(Math.abs(demo.x+demo.width/2-contentBox.x-contentBox.width/2)).toBeLessThan(1);
 		await expect(page.locator('.hero-copy')).toHaveCSS('text-align','center');
-		await page.emulateMedia({ reducedMotion: "reduce" });
-		const track = page.locator('.highlight-track');
-		await track.scrollIntoViewIfNeeded();
-		await track.focus();
-		await expect(track).toBeFocused();
-		await page.keyboard.press('ArrowRight');
-		await expect(page.locator('.carousel-dots button').nth(1)).toHaveAttribute('aria-pressed', 'true');
-		await page.emulateMedia({ reducedMotion: "reduce" });
+		const nav = page.locator(".story-nav");
+		if (width <= 960) await expect(nav).toBeHidden();
+		else await expect(nav).toBeVisible();
+		const columns = selector => page.locator(selector).evaluate(el =>
+			getComputedStyle(el).gridTemplateColumns.split(" ").length
+		);
+		expect(await columns(".glance-grid")).toBe(width <= 760 ? 1 : 2);
+		const pairDisplay = await page.locator(".story-visual-pair").evaluate(el => getComputedStyle(el).display);
+		expect(pairDisplay).toBe(width <= 760 ? "flex" : "grid");
+		const write = page.locator('.glance-card[href="#chapter-workspace"]');
+		await write.focus();
+		await expect(write).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/#chapter-workspace$/);
+		await expect(page.locator("#chapter-workspace")).toBeFocused();
+		await expect(page.locator("#chapter-workspace").getByRole("heading", { name: workspaceHeadings[0] })).toBeInViewport();
 		await page.screenshot({
 			path: `output/revised-${width}.png`,
 			fullPage: true,
@@ -181,64 +172,154 @@ for (const width of [390, 1010]) {
   });
 }
 
-for (const width of [390, 1010]) {
-  test(`highlights overlay preserves the overview at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("./#highlights");
-    const source = page.locator("#highlights .highlight-card");
-    const content = cards => cards.map(card => ({
-      title: card.querySelector("h2, h3").textContent,
-      copy: [...card.querySelectorAll(".card-copy p")].map(p => p.textContent),
-      image: card.querySelector("img").getAttribute("src"),
-    }));
-    const overview = await source.evaluateAll(content);
-    await page.locator('.carousel-dots button').nth(2).click();
-    await expect(page.locator('.carousel-dots button').nth(2)).toHaveAttribute('aria-pressed', 'true');
-    const opener = page.getByRole("button", {name: "Expand", exact: true});
-    await opener.scrollIntoViewIfNeeded();
-    const position = await page.evaluate(() => ({y: scrollY, left: document.querySelector('#highlights .highlight-track').scrollLeft, url: location.href}));
-    await opener.click();
-    const dialog = page.getByRole("dialog", {name: await page.locator("#highlights-title").textContent(), exact: true});
-    await expect(dialog).toBeVisible();
-    const details = await dialog.locator('.highlight-card').evaluateAll(cards => cards.map(card => ({
-      title: card.querySelector('h2').textContent,
-      copy: [...card.querySelectorAll('.card-copy p')].map(p => p.textContent),
-      image: document.querySelector(`.highlights-stage [data-scene="${card.dataset.scene}"] img`).getAttribute('src'),
-    })));
-    expect(details).toEqual(overview);
-    expect(page.url()).toBe(position.url);
-    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    const menu = dialog.getByRole("navigation", {name: "Highlight sections"});
+async function expectWorkspaceBeat(stage, beat) {
+  await expect(stage).toHaveAttribute("data-workspace-beat", String(beat));
+  await expect(stage.getByRole("heading")).toHaveText(workspaceHeadings[beat]);
+  await expect(stage.locator(".workspace-steps button[aria-pressed='true']")).toHaveText(workspaceSteps[beat]);
+  await expect(stage.locator(".workspace-beat-copy[data-active='true']")).toHaveCSS("opacity", "1");
+  await expect(stage.locator(".win-expanded")).toHaveCSS("opacity", beat === 0 ? "0" : "1");
+  await expect(stage.locator(".workspace-popout-win")).toHaveCSS("opacity", beat === 2 ? "1" : "0");
+  expect(await stage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+}
+
+test("desktop scroll and step buttons drive the sticky Workspace stage", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./#chapter-workspace");
+  await page.evaluate(() => document.fonts.ready);
+  const stage = page.locator("#chapter-workspace");
+  const viewport = stage.locator(".workspace-viewport");
+  const nav = page.getByRole("navigation", { name: "Author sections" });
+  const current = nav.locator('[aria-current="location"]');
+  await expect(stage.locator(".workspace-beat-copy h3")).toHaveText(workspaceHeadings);
+  await expect(stage.locator(".workspace-sticky")).toHaveCSS("position", "sticky");
+
+  let windowTop;
+  for (const [beat, progress] of [.06, .5, .94].entries()) {
+    await stage.evaluate((el, progress) => {
+      const sticky = el.querySelector(".workspace-sticky");
+      const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
+      scrollTo({ top: start + (el.offsetHeight - sticky.offsetHeight) * progress, behavior: "instant" });
+    }, progress);
+    await expectWorkspaceBeat(stage, beat);
+    await expect(current).toHaveText("Workspace", { useInnerText: true });
+    expect(await nav.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+    const {y} = await viewport.boundingBox();
+    windowTop ??= y;
+    expect(Math.abs(y - windowTop)).toBeLessThan(1);
+  }
+
+  for (const file of ["workspace-expanded.jpg", "workspace-popout-pdf.jpg"]) {
+    const image = stage.locator(`img[src="./assets/${file}"]`);
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  }
+  const navBox = await nav.boundingBox();
+  for (const selector of [".workspace-main-win", ".workspace-popout-win"]) {
+    const window = await stage.locator(selector).boundingBox();
+    expect(window.x).toBeGreaterThanOrEqual(navBox.x + navBox.width - 1);
+    expect(window.x + window.width).toBeLessThanOrEqual(1440);
+  }
+
+  await stage.getByRole("button", { name: "Two columns" }).click();
+  await expectWorkspaceBeat(stage, 0);
+  await stage.getByRole("button", { name: "Expand" }).click();
+  await expectWorkspaceBeat(stage, 1);
+  await stage.getByRole("button", { name: "Pop out" }).click();
+  await expectWorkspaceBeat(stage, 2);
+  await page.locator("#chapter-context").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+  await expect(current).toHaveText("Context", { useInnerText: true });
+});
+
+for (const [width, reducedMotion] of [[1440, "reduce"], [390, "no-preference"]]) {
+  test(`Workspace buttons switch beats without scrolling at ${width}px with motion set to ${reducedMotion}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("./#chapter-workspace");
     await page.evaluate(() => document.fonts.ready);
-    const menuSizes = () => menu.locator('a').evaluateAll(links => links.map(link => ({width:link.offsetWidth, height:link.offsetHeight, top:link.offsetTop})));
-    const initialMenuSizes = await menuSizes();
-    await expect(menu.locator('a[href="#highlight-agent"]')).toHaveAttribute('aria-current', 'location');
-    for (const scene of ["comments", "history", "write"]) {
-      const link = menu.locator(`a[href="#highlight-${scene}"]`);
-      await link.click();
-      await expect(link).toHaveAttribute("aria-current", "location");
-      expect(await menuSizes()).toEqual(initialMenuSizes);
-      await expect(dialog.locator(`.highlights-stage [data-scene="${scene}"]`)).toHaveAttribute('aria-hidden', 'false');
-      await expect(dialog.locator(`#highlight-${scene}`)).toBeInViewport();
+    const stage = page.locator("#chapter-workspace");
+    await expect(stage.locator(".workspace-sticky")).toHaveCSS("position", "static");
+    await stage.locator(".workspace-steps").scrollIntoViewIfNeeded();
+    const initialScroll = await page.evaluate(() => scrollY);
+    for (const [beat, name] of workspaceSteps.entries()) {
+      await stage.getByRole("button", { name, exact: true }).click();
+      await expectWorkspaceBeat(stage, beat);
+      expect(await page.evaluate(() => scrollY)).toBe(initialScroll);
     }
-    // Native modal focus remains inside the overlay in both directions.
-    await dialog.getByRole('button', {name:'Close', exact:true}).focus();
-    await page.keyboard.press('Shift+Tab');
-    expect(await page.evaluate(() => !!document.activeElement.closest('dialog'))).toBe(true);
-    await page.keyboard.press('Escape');
-    await expect(dialog).not.toBeVisible();
-    await expect(opener).toBeFocused();
-    expect(await page.evaluate(() => ({y:scrollY, left:document.querySelector('#highlights .highlight-track').scrollLeft,url:location.href}))).toEqual(position);
-    await opener.click();
-    await expect(menu.locator('a[href="#highlight-agent"]')).toHaveAttribute('aria-current', 'location');
-    await dialog.getByRole('button', {name:'Close', exact:true}).click();
-    await expect(dialog).not.toBeVisible();
-    await page.goto('./?view=highlights#highlight-review');
-    await expect(dialog).toBeVisible();
-    await expect(menu.locator('a[href="#highlight-review"]')).toHaveAttribute('aria-current', 'location');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('heading', {name:'Catalex highlights, at a glance.'})).toBeInViewport();
+  });
+}
+
+test("the story rail stays sticky and tracks the chapter at the reading line", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./#main");
+  await page.evaluate(() => document.fonts.ready);
+  const nav = page.getByRole("navigation", { name: "Author sections" });
+  const links = nav.getByRole("link");
+  const current = nav.locator('[aria-current="location"]');
+  await expect(links).toHaveText(["Workspace", "Context", "Comments", "Sandbox", "Rewind", "Git & Sync"], { useInnerText: true });
+  await expect(current).toHaveText("Workspace", { useInnerText: true });
+  await expect(nav).toHaveCSS("position", "sticky");
+  const linkWidths = () => links.evaluateAll(items => items.map(link => link.getBoundingClientRect().width));
+  const initialWidths = await linkWidths();
+
+  const placeChapter = (id, fraction) => page.locator(id).evaluate((chapter, fraction) => {
+    scrollTo({
+      top: scrollY + chapter.getBoundingClientRect().top - innerHeight * fraction,
+      behavior: "instant",
+    });
+  }, fraction);
+  await placeChapter("#chapter-context", .36);
+  await expect(current).toHaveText("Workspace", { useInnerText: true });
+  await placeChapter("#chapter-context", .34);
+  await expect(current).toHaveText("Context", { useInnerText: true });
+  await expect.poll(() => nav.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  const navListCenter = await nav.locator("ol").evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.top + r.height / 2;
+  });
+  expect(Math.abs(navListCenter - 450)).toBeLessThan(60);
+  expect(await linkWidths()).toEqual(initialWidths);
+
+  for (const [name, id] of [["Comments", "chapter-comments"], ["Git & Sync", "chapter-git"], ["Rewind", "chapter-rewind"]]) {
+    await nav.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect(current).toHaveText(name, { useInnerText: true });
+    await expect(page.locator(`#${id} h3`)).toBeInViewport();
+    expect(await linkWidths()).toEqual(initialWidths);
+  }
+
+  await page.locator('.glance-card[href="#chapter-context"]').click();
+  await expect(page).toHaveURL(/#chapter-context$/);
+  await expect(current).toHaveText("Context", { useInnerText: true });
+  await expect(page.locator("#chapter-context h3")).toBeInViewport();
+  expect(await linkWidths()).toEqual(initialWidths);
+});
+
+for (const [name, selector] of [["glance card", ".glance-card-reviewer"], ["story rail", ".story-nav-reviewer"]]) {
+  test(`the Reviewer ${name} scrolls through the flip into dark mode`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("./#main");
+    await page.evaluate(() => document.fonts.ready);
+
+    const stage = page.locator("#reviewer .flip-stage");
+    await stage.evaluate(el => {
+      window.crossedFlipDuringJump = false;
+      addEventListener("scroll", () => {
+        const fraction = -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight);
+        if (fraction > .12 && fraction < .84) window.crossedFlipDuringJump = true;
+      }, { passive: true });
+    });
+
+    await page.locator(selector).click();
+    await expect(page).toHaveURL(/#reviewer$/);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator('.role-nav [aria-current="true"]')).toHaveText("Reviewer");
+    await expect.poll(() => stage.evaluate(el =>
+      -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight)
+    )).toBeCloseTo(.9, 2);
+    expect(await page.evaluate(() => window.crossedFlipDuringJump)).toBe(true);
+    await expect(page.locator("#reviewer-flip-title")).toBeInViewport();
   });
 }
 
@@ -248,7 +329,7 @@ for (const width of [390, 1010]) {
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.goto('./#main');
     await expect(page.locator('html')).toHaveAttribute('data-intro', 'complete');
-    const story = page.locator('.agent-story');
+    const story = page.locator('#your-agent .agent-story');
     await expect(story).toHaveAttribute('data-reveal', 'pending');
     await page.evaluate(() => document.querySelector('#your-agent').scrollIntoView({behavior:'instant'}));
     await expect(story).toHaveAttribute('data-reveal', 'visible');
@@ -262,67 +343,12 @@ for (const width of [390, 1010]) {
     await expect.poll(() => story.evaluate(el => el.getAnimations().length)).toBe(0);
     await page.emulateMedia({reducedMotion:'reduce'});
     await expect(page.locator('[data-reveal="pending"]')).toHaveCount(0);
-    await page.getByRole('button',{name:'Expand',exact:true}).click();
-    const dialog=page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    expect(await dialog.locator('.highlight-track').evaluate(el=>getComputedStyle(el).opacity)).toBe('1');
-    await page.keyboard.press('Escape');
+    expect(await page.locator(".glance-card").first().evaluate(el => getComputedStyle(el).opacity)).toBe("1");
     await page.reload();
     await expect(page.locator('[data-reveal="pending"]')).toHaveCount(0);
     expect(await story.evaluate(el=>getComputedStyle(el).opacity)).toBe('1');
   });
 }
-
-for (const width of [390, 1010]) {
-  test(`expanded highlights pin the visual and scroll freely at ${width}px`, async ({page}) => {
-    await page.setViewportSize({width,height:1000});
-    await page.emulateMedia({reducedMotion:'reduce'});
-    await page.goto('./#highlights');
-    await page.getByRole('button',{name:'Expand',exact:true}).click();
-    const dialog=page.getByRole('dialog');
-    const stage=dialog.locator('.highlights-stage');
-    const stageTop=await stage.evaluate(el=>el.getBoundingClientRect().top);
-    await page.mouse.move(width-60,800);
-    await page.mouse.wheel(0,175);
-    await expect.poll(()=>dialog.evaluate(el=>Math.round(el.scrollTop))).toBe(96);
-    await page.waitForTimeout(350);
-    expect(await dialog.evaluate(el=>Math.round(el.scrollTop))).toBe(96);
-    expect(await stage.evaluate(el=>el.getBoundingClientRect().top)).toBe(stageTop);
-    expect(await dialog.evaluate(el=>getComputedStyle(el).scrollSnapType)).toBe('none');
-    const delta = await dialog.evaluate(el => {
-      const rect = el.querySelector('#highlight-git').getBoundingClientRect();
-      const top = innerWidth <= 820 ? el.querySelector('.highlights-stage').getBoundingClientRect().bottom : 80;
-      return rect.top + rect.height / 2 - (top + (innerHeight - top) / 2);
-    });
-    await page.mouse.wheel(0,delta / .55);
-    await expect(dialog.locator('.highlights-menu a[href="#highlight-git"]')).toHaveAttribute('aria-current','location');
-    await expect(stage.locator('[data-scene="git"]')).toHaveAttribute('aria-hidden','false');
-    expect(await stage.evaluate(el=>el.getBoundingClientRect().top)).toBe(stageTop);
-    await dialog.locator('.highlights-menu a[href="#highlight-write"]').click();
-    await expect(stage.locator('[data-scene="write"]')).toHaveAttribute('aria-hidden','false');
-    await expect(dialog.locator('.highlights-close')).toBeInViewport();
-  });
-}
-
-
-test('expanded wheel motion settles and yields to navigation', async ({page}) => {
-  await page.setViewportSize({width:1010,height:1000});
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('./#highlights');
-  await page.evaluate(()=>document.fonts.ready);
-  await page.getByRole('button',{name:'Expand',exact:true}).click();
-  const dialog=page.getByRole('dialog');
-  await page.mouse.move(800,600);
-  await page.mouse.wheel(0,200);
-  await expect.poll(()=>dialog.evaluate(el=>Math.round(el.scrollTop))).toBe(110);
-  await page.mouse.wheel(0,900);
-  await dialog.locator('.highlights-menu a[href="#highlight-write"]').click();
-  await expect.poll(()=>dialog.evaluate(el=>Math.round(el.scrollTop))).toBe(0);
-  await page.waitForTimeout(200);
-  expect(await dialog.evaluate(el=>Math.round(el.scrollTop))).toBe(0);
-  await page.keyboard.press('Escape');
-  await expect(dialog).not.toBeVisible();
-});
 
 test('landing page stays usable when JavaScript is unavailable', async ({browser}) => {
   const context = await browser.newContext({javaScriptEnabled: false});
@@ -330,6 +356,9 @@ test('landing page stays usable when JavaScript is unavailable', async ({browser
   await page.goto('http://127.0.0.1:4322/catalex.github.io/');
   await expect(page.locator('.intro-scene')).not.toBeVisible();
   await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+  await page.locator('.glance-card[href="#chapter-workspace"]').click();
+  await expect(page).toHaveURL(/#chapter-workspace$/);
+  await expect(page.locator('#chapter-workspace').getByRole("heading", { name: workspaceHeadings[0] })).toBeInViewport();
   await page.locator('.header-download').click();
   await expect(page.getByRole('heading', {name: 'Welcome to Catalex.'})).toBeVisible();
   await context.close();
