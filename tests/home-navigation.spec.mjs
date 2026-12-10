@@ -49,7 +49,6 @@ for(const width of [1440,390]) {
     await main(page);
     await expect(page.locator(".intro-scene")).toHaveCount(0);
     await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(900);
-    await expect(page.locator(".hero-caption > span")).toHaveCount(1);
     await page.locator(".site-header .brand").click();
     await ready(page);
     await expect(page).toHaveURL(/#top$/);
@@ -79,7 +78,7 @@ test("Back, Forward, download refresh, and download logo preserve the right scre
   await page.locator(".header-download").click();
   await page.locator(".site-header .brand").click();
   await ready(page);
-  await page.getByRole("link",{name:"Download"}).click();
+  await page.locator(".intro-scene").getByRole("link",{name:"Download for macOS"}).click();
   await page.goBack();
   await ready(page);
 });
@@ -138,7 +137,6 @@ test("logo returns in place with a downward fade, including repeated visits",asy
     await page.getByRole("button",{name:"Scroll down to learn more"}).click();
     await main(page);
     expect(await page.evaluate(()=>window.returnDocumentMarker)).toBe("same document");
-    await expect(page.locator(".hero-caption > span")).toHaveCount(1);
   }
 });
 

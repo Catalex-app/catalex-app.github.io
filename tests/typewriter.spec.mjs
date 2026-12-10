@@ -86,7 +86,7 @@ test("Welcome view controls support rapid keyboard changes, resize, reduced moti
   await expect(scene.locator(".terminal-formula")).toBeHidden();
   await scene.getByRole("button",{name:"Scroll down to learn more"}).click();
   await expect(scene).toHaveCount(0);
-  await expect(page.locator("#main .hero-caption")).toBeVisible();
+  await expect(page.locator("#highlights-title")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -99,7 +99,6 @@ for(const [width,height] of [[1440,1000],[390,844],[844,390]]) {
     const scene=page.locator(".intro-scene");
     await expect(scene.locator(".terminal-view")).toBeHidden();
     await expect(page.locator(".header-tagline, .welcome-description")).toHaveCount(0);
-    await expect(page.locator("#main .hero-caption")).toHaveText("Draft, polish, and format with agent assistance, using the subscription you already have.");
     const actions=await scene.locator(".terminal-actions").boundingBox();
     const hint=await scene.locator(".terminal-scroll").boundingBox();
     const controls=await scene.locator(".welcome-views").boundingBox();
@@ -284,8 +283,7 @@ for (const width of [390, 1440]) {
     await expect(root).toHaveAttribute("data-intro","complete");
     await expect(scene).toHaveCount(0);
     expect(await page.locator("#main").evaluate(el=>el.inert)).toBe(false);
-    await expect(page.getByRole("heading",{level:1})).toHaveText("A catalyst for your next paper.");
-    await expect(page.locator("#main .hero-caption")).toHaveText("Draft, polish, and format with agent assistance, using the subscription you already have.");
+    await expect(page.getByRole("heading",{level:1})).toHaveText("Catalex, at a glance.");
     await page.reload();
     await expect(root).toHaveAttribute("data-intro","complete");
     await expect(page).toHaveURL(/#main$/);
@@ -416,7 +414,7 @@ test("reduced motion presents the completed terminal result and keyboard entry w
   await expect(page.locator("html")).toHaveAttribute("data-intro", "ready");
   await page.keyboard.press("Tab");
   await expect(scene.getByRole("button", {name: "Preview only"})).toBeFocused();
-  for (const selector of [".reactant-human", ".reactant-agent", ".reactant-paper"]) {
+  for (const selector of [".reactant-human", ".reactant-agent", ".catalyst-brand", ".reactant-paper"]) {
     await page.keyboard.press("Tab");
     await expect(scene.locator(selector)).toBeFocused();
   }
@@ -593,4 +591,28 @@ test("subtle Skip button sits in Replay Intro’s slot and skips directly to Wel
   await expect(page.locator("html")).toHaveAttribute("data-intro", "ready");
   await expect(skip).toBeHidden();
   await expect(page.locator(".header-replay")).toBeVisible();
+});
+
+test("hovering or tapping Catalex flips it to catalyst and lands face-up on entry", async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("./?playIntro=0#top");
+  await expect(page.locator("html")).toHaveAttribute("data-intro","ready");
+  const brand=page.locator(".intro-scene .catalyst-brand");
+  const word=brand.locator(".catalyst-word");
+  await expect(brand).toHaveAttribute("role","button");
+  await expect(brand).toHaveAttribute("aria-pressed","false");
+  await expect(word).toHaveText("catalyst");
+  await brand.hover();
+  await expect(brand).toHaveAttribute("data-flipped","true");
+  await expect.poll(()=>word.evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m22)).toBeCloseTo(1,2);
+  await page.mouse.move(10,10);
+  await expect(brand).toHaveAttribute("data-flipped","false");
+  await brand.focus();
+  await page.keyboard.press("Enter");
+  await expect(brand).toHaveAttribute("aria-pressed","true");
+  await page.getByRole("button",{name:"Scroll down to learn more"}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-intro","complete");
+  await expect(page.locator(".site-header .catalex-mark > span")).toHaveText("Catalex");
+  await expect(page.locator(".site-header .catalyst-word")).toHaveCount(0);
 });

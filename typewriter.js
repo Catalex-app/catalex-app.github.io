@@ -26,8 +26,6 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
   const scene = document.querySelector(".intro-scene");
   if (!scene || !root.classList.contains("intro-pending")) {
     scene?.remove();
-    const caption = document.querySelector(".hero-caption");
-    if (caption?.children.length > 1) caption.firstElementChild.remove();
     root.classList.remove("typewriter-pending");
     root.dataset.intro = "complete";
     return;
@@ -63,7 +61,6 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
   let cameraFrame = 0;
   let cancelCursorFlight = () => {};
   let stopViewMotion = () => {};
-  let caption = null;
   let landActions = () => {};
   let landWordmark = () => {};
 
@@ -133,8 +130,6 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     const reaction = scene.querySelector(".reaction");
     // Trim the artwork’s outer whitespace so its visible height aligns with the name.
     reaction.querySelector(".catalyst-cat").src = new URL("./assets/cat-leaf-mark.svg", import.meta.url).href;
-    const captionHome = document.querySelector(".hero-caption");
-    if (captionHome.children.length > 1) captionHome.firstElementChild.remove();
     const interactiveTerms = [...reaction.querySelectorAll(".reactant[data-chip]")];
     const toggleTerm = term => {
       if (root.dataset.intro !== "ready" || entering || finished) return;
@@ -152,6 +147,34 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
         }
       }, options);
     }
+    // Catalex sits where a chemical equation names its catalyst; hover (or tap) flips the name to say so.
+    const catalystBrand = reaction.querySelector(".catalyst-brand");
+    let catalystHint = 0;
+    const canFlipCatalyst = () => root.dataset.intro === "ready" && !entering && !finished;
+    const flipCatalyst = next => {
+      catalystBrand.dataset.flipped = String(next);
+      catalystBrand.setAttribute("aria-pressed", String(next));
+    };
+    catalystBrand.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "mouse" || !canFlipCatalyst()) return;
+      clearTimeout(catalystHint);
+      flipCatalyst(true);
+    }, options);
+    catalystBrand.addEventListener("pointerleave", event => {
+      if (event.pointerType === "mouse") flipCatalyst(false);
+    }, options);
+    catalystBrand.addEventListener("pointerup", event => {
+      if (event.pointerType === "mouse" || !canFlipCatalyst()) return;
+      clearTimeout(catalystHint);
+      flipCatalyst(catalystBrand.dataset.flipped !== "true");
+    }, options);
+    catalystBrand.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!canFlipCatalyst()) return;
+      clearTimeout(catalystHint);
+      flipCatalyst(catalystBrand.dataset.flipped !== "true");
+    }, options);
     const result = document.createElement("div");
     result.className = "terminal-result";
     result.setAttribute("aria-hidden", "true");
@@ -581,6 +604,19 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
       result.style.clipPath = "none";
       result.removeAttribute("aria-hidden");
       scene.classList.add("is-revealing", "is-ready");
+      catalystBrand.closest(".catalyst").removeAttribute("aria-hidden");
+      catalystBrand.setAttribute("role", "button");
+      catalystBrand.setAttribute("aria-label", "Catalex, the catalyst");
+      catalystBrand.tabIndex = 0;
+      flipCatalyst(false);
+      if (entry.play && !reducedMotion.matches) {
+        // After a played intro, flip once on its own so the hover is discoverable.
+        catalystHint = setTimeout(() => {
+          if (!canFlipCatalyst()) return;
+          flipCatalyst(true);
+          catalystHint = setTimeout(() => flipCatalyst(false), 1400);
+        }, 900);
+      }
       for (const term of interactiveTerms) {
         term.setAttribute("role", "button");
         term.tabIndex = 0;
@@ -802,6 +838,11 @@ export async function setupTypewriterEntrance(reducedMotion, returnOptions = nul
     }, options);
     async function enter(focusAfter = false) {
       if (root.dataset.intro !== "ready" || entering || finished) return;
+      // The wordmark flies into the header next, so land it face-up before measuring.
+      clearTimeout(catalystHint);
+      catalystBrand.classList.add("flip-instant");
+      flipCatalyst(false);
+      catalystBrand.getBoundingClientRect();
       stopViewMotion();
       measure();
       applyView();

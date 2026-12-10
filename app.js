@@ -60,7 +60,6 @@ const entranceReady = entranceModule
     document.querySelector(".intro-scene")?.remove();
     if (window.catalexIntroScrollRestoration) history.scrollRestoration = window.catalexIntroScrollRestoration;
   });
-setupDemoVideo(document.querySelector(".hero-demo-video"));
 setupStoryNav();
 setupWorkspaceStage();
 setupSandboxStage();
@@ -382,7 +381,8 @@ function setupWelcomeReturnGesture() {
     touchStart = touchEnd = null;
     if (!compact.matches || root.dataset.intro !== "complete" || scrollY > 2 || event.touches.length !== 1 ||
         document.querySelector("dialog[open], .mobile-navigation[open]") || isNestedScroll(event.target) ||
-        event.target.closest("a,button,input,textarea,summary,details,.site-header")) return;
+        // Links stay swipeable: Main now opens on link cards, and a vertical swipe never clicks them.
+        event.target.closest("button,input,textarea,summary,details,.site-header")) return;
     const touch = event.touches[0];
     touchStart = touchEnd = {x:touch.clientX,y:touch.clientY};
   }, {passive:true});
@@ -979,9 +979,6 @@ function setupScrollReveals() {
   const groups = [
     ["#highlights .glance-card", 0],
     [".story-chapter .story-copy:not(.workspace-copy-stack):not(.context-copy-stack):not(.comments-copy-stack):not(.git-copy-stack):not(.rev-copy-stack)", 0],
-    ["#research-title", 0],
-    [".research-intro", 50],
-    [".research-principles li", 0],
   ];
   const targets = new Map();
   const animations = new Map();
@@ -1017,7 +1014,7 @@ function setupScrollReveals() {
       const rect = element.getBoundingClientRect();
       const visible = rect.top < innerHeight && rect.bottom > 0;
       element.dataset.reveal = visible ? "visible" : "pending";
-      targets.set(element, selector === ".research-principles li" && innerWidth > 820 ? index % 2 * 60 : delay);
+      targets.set(element, delay);
       observer.observe(element);
     });
   }
@@ -1034,60 +1031,3 @@ function setupScrollReveals() {
 setupScrollReveals();
 
 // Keep the poster visible until playback starts.
-function setupDemoVideo(video) {
-  if (!video) return;
-  const frame = video.closest(".hero-window");
-  const connection = navigator.connection;
-  let inView = false;
-  let loaded = false;
-  let failed = false;
-  let loadTimer;
-  const blockedReason = () => reducedMotion.matches ? "reduced-motion" : connection?.saveData ? "save-data" : !inView ? "offscreen" : document.hidden ? "hidden-tab" : document.documentElement.dataset.intro !== "complete" ? "welcome" : null;
-  const eligible = () => !failed && !blockedReason();
-  function fallback(reason = "load-error", detail = "") {
-    frame.dataset.demoState = reason;
-    if (detail) frame.dataset.demoError = detail;
-    failed = true;
-    clearTimeout(loadTimer);
-    video.pause();
-    frame.classList.remove("is-playing");
-    video.removeAttribute("src");
-    video.load();
-  }
-  function update() {
-    if (!eligible()) {
-      if (!failed) frame.dataset.demoState = blockedReason();
-      video.pause();
-      if (reducedMotion.matches || connection?.saveData) frame.classList.remove("is-playing");
-      return;
-    }
-    if (!loaded) {
-      loaded = true;
-      video.muted = true;
-      frame.dataset.demoState = "loading";
-      video.preload = "auto";
-      video.src = video.dataset.src;
-      // Slow or unavailable video leaves a still, without a loading interface.
-      loadTimer = setTimeout(() => fallback("load-timeout"), 5000);
-    }
-    video.play().catch(error => { if (error.name !== "AbortError") fallback(video.error || error.name === "NotSupportedError" ? "load-error" : "play-blocked", `${error.name}: ${error.message}`); });
-  }
-  video.addEventListener("playing", () => {
-    if (!eligible()) { video.pause(); return; }
-    clearTimeout(loadTimer);
-    frame.dataset.demoState = "playing";
-    frame.classList.add("is-playing");
-  });
-  video.addEventListener("loadeddata", () => { clearTimeout(loadTimer); update(); });
-  video.addEventListener("error", () => { if (!failed) fallback("load-error", `${video.error?.code}: ${video.error?.message}`); });
-  const threshold = .15;
-  new IntersectionObserver(entries => {
-    inView = entries[0].isIntersecting && entries[0].intersectionRatio >= threshold;
-    update();
-  }, {threshold}).observe(video);
-  new MutationObserver(update).observe(document.documentElement, {attributes: true, attributeFilter: ["data-intro"]});
-  document.addEventListener("visibilitychange", update);
-  reducedMotion.addEventListener("change", update);
-  connection?.addEventListener?.("change", update);
-  update();
-}

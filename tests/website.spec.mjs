@@ -19,10 +19,12 @@ test("neutral page, real captures, and local links work under a Pages subpath", 
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("./#main");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-		"A catalyst for your next paper.",
+		"Catalex, at a glance.",
 	);
+	await expect(page.locator(".hero, .hero-demo-video")).toHaveCount(0);
 	await expect(page.locator(".eyebrow, .flip-kicker, .story-caption")).toHaveCount(0);
-	await expect(page.locator("#main .hero-actions")).toHaveCount(0);
+	// Only the closing call to action repeats the Welcome buttons inside Main.
+	await expect(page.locator("#main .hero-actions:not(.closing-actions)")).toHaveCount(0);
 	const github=page.locator(".header-github");
 	await expect(github).toHaveAccessibleName("GitHub");
 	await expect(github).toHaveAttribute("href","https://github.com/Catalex-app/Catalex");
@@ -33,7 +35,7 @@ test("neutral page, real captures, and local links work under a Pages subpath", 
 	expect(githubBox.height).toBeCloseTo(downloadBox.height,0);
 	await expect(page.locator("#highlights-title")).toHaveText("Catalex, at a glance.");
 	const cards = page.locator("#highlights .glance-card");
-	await expect(cards.locator("h3")).toHaveText(["Write", "Collaborate", "Recover & sync", "Review"]);
+	await expect(cards.locator("h3")).toHaveText(["From first draft to camera-ready", "With agents", "Git & sync", "Reviewer mode"]);
 	expect(await cards.evaluateAll(items => items.map(card => card.getAttribute("href"))))
 		.toEqual(["#chapter-workspace", "#chapter-context", "#chapter-git", "#reviewer-workspace"]);
 	await expect(page.locator("iframe")).toHaveCount(0);
@@ -76,15 +78,6 @@ for (const width of [360, 390, 768, 949, 1440]) {
 				() => document.documentElement.scrollWidth <= innerWidth,
 			),
 		).toBe(true);
-		const hero=await page.locator('.hero').boundingBox();
-		const copy=await page.locator('.hero-copy').boundingBox();
-		const demo=await page.locator('.hero-workspace').boundingBox();
-		expect(demo.y-copy.y-copy.height).toBeGreaterThanOrEqual(27);
-		expect(Math.abs(demo.width-hero.width)).toBeLessThan(1);
-		// Classic scrollbars reserve layout space on Linux and Windows.
-		const contentBox = await page.locator('body').boundingBox();
-		expect(Math.abs(demo.x+demo.width/2-contentBox.x-contentBox.width/2)).toBeLessThan(1);
-		await expect(page.locator('.hero-copy')).toHaveCSS('text-align','center');
 		for (const nav of [
 			page.getByRole("navigation", { name: "Author sections" }),
 			page.getByRole("navigation", { name: "Reviewer sections" }),
@@ -95,7 +88,7 @@ for (const width of [360, 390, 768, 949, 1440]) {
 		const columns = selector => page.locator(selector).evaluate(el =>
 			getComputedStyle(el).gridTemplateColumns.split(" ").length
 		);
-		expect(await columns(".glance-grid")).toBe(width <= 760 ? 1 : 2);
+		expect(await columns(".glance-grid")).toBe(width <= 760 ? 1 : 3);
 		const write = page.locator('.glance-card[href="#chapter-workspace"]');
 		await write.focus();
 		await expect(write).toBeFocused();
@@ -162,8 +155,6 @@ for (const width of [390, 1010]) {
     await expectTop();
     await page.getByRole("button",{name:"Scroll down to learn more"}).click();
     await expect(page.locator("html")).toHaveAttribute("data-intro","complete");
-    await page.locator("#for-researchers").evaluate(el=>el.scrollIntoView());
-    expect(await page.locator("#for-researchers").evaluate(el=>el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(width<600 ? 64 : 76);
     await expect(page.locator(".site-footer")).toHaveCount(0);
     await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
     await expect(page.locator(".site-header .brand")).toBeInViewport();
@@ -704,3 +695,30 @@ for (const width of [390, 1040]) {
     expect(failures).toEqual([]);
   });
 }
+
+test("At a Glance fits the window as a bento and scrolls straight on", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./#main");
+  await expect(page.locator("html")).toHaveAttribute("data-intro", "complete");
+  // At the very top of Main, where Keep scrolling to return lives, the bento fits the window.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const gridBottom = await page.locator(".glance-grid").evaluate(el => el.getBoundingClientRect().bottom);
+  expect(gridBottom).toBeLessThanOrEqual(900);
+  expect(gridBottom).toBeGreaterThan(820);
+  // No pinned hold: Workspace begins right where At a Glance ends.
+  await expect(page.locator(".glance-stage")).not.toHaveCSS("position", "sticky");
+  const ends = await page.evaluate(() => [
+    document.getElementById("highlights").getBoundingClientRect().bottom,
+    innerHeight,
+  ]);
+  expect(ends[0]).toBeCloseTo(ends[1], 0);
+  const box = selector => page.locator(selector).boundingBox();
+  const [write, collaborate, recover, review] = await Promise.all(
+    [".glance-card-write", ".glance-card-collaborate", ".glance-card-recover", ".glance-card-reviewer"].map(box));
+  // Write is the tall tile; Collaborate spans the two small tiles beneath it.
+  expect(write.height).toBeGreaterThan(collaborate.height * 1.8);
+  expect(collaborate.width).toBeGreaterThan(recover.width + review.width);
+  expect(recover.y).toBeCloseTo(review.y, 0);
+  expect(review.x).toBeGreaterThan(recover.x);
+  await expect(page.locator(".glance-card-reviewer")).toHaveCSS("background-color", "rgb(20, 19, 22)");
+});

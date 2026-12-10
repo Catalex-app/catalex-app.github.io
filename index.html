@@ -40,8 +40,8 @@ if (!location.hash || location.hash === '#top') {
 <span class="operator" aria-hidden="true">+</span>
 <span class="reactant reactant-agent" data-chip="Sandboxed agent" aria-hidden="true">Collaboration<sub>agent</sub></span>
 <div class="catalyst" aria-hidden="true">
-<div class="catalyst-brand catalex-mark"><img class="catalyst-cat" src="./assets/cat-leaf.svg" width="88" height="73" alt=""/><span>Catalex</span></div>
-<svg class="reaction-arrow" viewBox="0 0 180 24" fill="none"><path class="reaction-shaft" d="M2 12H176" pathLength="1"/><path class="reaction-head" d="M167 3L176 12L167 21" pathLength="1"/></svg>
+<div class="catalyst-brand catalex-mark"><img class="catalyst-cat" src="./assets/cat-leaf.svg" width="88" height="73" alt=""/><span>Catalex</span><i class="catalyst-word" aria-hidden="true">catalyst</i></div>
+<svg class="reaction-arrow" viewBox="0 0 180 24" fill="none" aria-hidden="true"><path class="reaction-shaft" d="M2 12H176" pathLength="1"/><path class="reaction-head" d="M167 3L176 12L167 21" pathLength="1"/></svg>
 </div>
 <span class="reactant product reactant-paper" data-chip="Camera-ready" aria-hidden="true">Paper</span>
 </div>
@@ -54,63 +54,47 @@ if (!location.hash || location.hash === '#top') {
 </template>
 <!-- site-header -->
 <main id="main">
-<section class="hero" aria-labelledby="hero-title">
-<div class="hero-copy">
-<h1 id="hero-title"><span>A <em>catalyst</em></span> <span>for your</span> <span>next paper.</span></h1>
-<p class="hero-caption"><span>Draft, polish, and format with agent assistance, using the subscription you already have.</span></p>
-
-</div>
-<figure id="workspace" class="hero-workspace">
-<div class="hero-window">
-<!-- Native macOS controls: 14pt buttons, 23pt center spacing, at x=14, y=13 in the app's existing 40px toolbar. -->
-<svg class="hero-window-controls" viewBox="0 0 1440 914" fill="none" aria-hidden="true"><g stroke="#000" stroke-opacity=".12" stroke-width="1"><circle cx="21" cy="20" r="7" fill="#ff5f57"/><circle cx="44" cy="20" r="7" fill="#febc2e"/><circle cx="67" cy="20" r="7" fill="#28c840"/></g></svg>
-<img class="hero-demo-poster" src="./assets/hero-demo-poster.jpg" width="1440" height="914" alt="Catalex’s LaTeX editor and PDF preview, ready to polish a paper’s abstract with an agent." fetchpriority="high"/>
-<video class="hero-demo-video" data-src="./assets/hero-demo.mp4" poster="./assets/hero-demo-poster.jpg" width="1440" height="914" muted autoplay loop playsinline preload="none" aria-hidden="true"></video>
-
-</div>
-<figcaption class="visually-hidden">Recorded demo: select the abstract and ask the agent to polish it. The response continues through Mini, Half, and Full views, then returns to Mini. Review the proposed changes and reject them to restore the original. No comments are shown.</figcaption>
-</figure>
-</section>
-<section id="highlights" class="glance-section container" aria-labelledby="highlights-title">
-  <h2 id="highlights-title">Catalex, at a glance.</h2>
-  <div class="glance-grid">
-    <a class="glance-card" href="#chapter-workspace">
-      <div class="glance-copy">
-        <h3>Write</h3>
-        <p>Two columns at most for LaTeX and Markdown—expand or pop out anytime.</p>
-      </div>
-      <div class="glance-preview">
-        <img src="./assets/workspace-editor.jpg" width="1440" height="914" alt="" loading="lazy"/>
-      </div>
-    </a>
-    <a class="glance-card" href="#chapter-context">
-      <div class="glance-copy">
-        <h3>Collaborate</h3>
-        <p>Project and PDF context, inline comments, and a safe draft sandbox.</p>
-      </div>
-      <div class="glance-preview">
-        <img src="./assets/sandbox-review.jpg" width="1928" height="1240" alt="" loading="lazy"/>
-      </div>
-    </a>
-    <a class="glance-card" href="#chapter-git">
-      <div class="glance-copy">
-        <h3>Recover &amp; sync</h3>
-        <p>Private local Rewind plus offline Git and visual merges for Overleaf.</p>
-      </div>
-      <div class="glance-preview">
-        <img src="./assets/git-merge.jpg" width="2880" height="1828" alt="" loading="lazy"/>
-      </div>
-    </a>
-    <a class="glance-card glance-card-reviewer" href="#reviewer-workspace" data-role-jump="reviewer">
-      <div class="glance-copy">
-        <h3>Review</h3>
-        <p>On the flip side, a dedicated dark space mirrored for peer review.</p>
-      </div>
-      <svg class="glance-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-      <div class="glance-preview">
-        <img src="./assets/reviewer-hero.jpg" width="2880" height="1828" alt="" loading="lazy"/>
-      </div>
-    </a>
+<section id="highlights" class="glance-section" aria-labelledby="highlights-title">
+  <div class="glance-stage container">
+    <h1 id="highlights-title">Catalex, at a glance.</h1>
+    <div class="glance-grid">
+      <a class="glance-card glance-card-write" href="#chapter-workspace">
+        <div class="glance-copy">
+          <h3><span>From first draft to <span class="nowrap">camera-ready</span></span><svg class="glance-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></h3>
+          <p>LaTeX and Markdown beside the live PDF, through drafting, rebuttal, and final polish.</p>
+        </div>
+        <div class="glance-preview">
+          <img src="./assets/workspace-editor.jpg" width="1440" height="914" alt="" loading="lazy"/>
+        </div>
+      </a>
+      <a class="glance-card glance-card-collaborate" href="#chapter-context">
+        <div class="glance-copy">
+          <h3>With agents<svg class="glance-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></h3>
+          <p>Use your own Claude Code, Codex, Antigravity, or Pi, with your source and PDF in view.</p>
+        </div>
+        <div class="glance-preview">
+          <img src="./assets/sandbox-review.jpg" width="1928" height="1240" alt="" loading="lazy"/>
+        </div>
+      </a>
+      <a class="glance-card glance-card-recover" href="#chapter-git">
+        <div class="glance-copy">
+          <h3>Git &amp; sync<svg class="glance-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></h3>
+          <p>Full Git support keeps you in step with coauthors on Overleaf, GitHub, or any remote.</p>
+        </div>
+        <div class="glance-preview">
+          <img src="./assets/git-merge.jpg" width="2880" height="1828" alt="" loading="lazy"/>
+        </div>
+      </a>
+      <a class="glance-card glance-card-reviewer" href="#reviewer-workspace" data-role-jump="reviewer">
+        <div class="glance-copy">
+          <h3>Reviewer mode<svg class="glance-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></h3>
+          <p>A mode built for peer review, with every AI assist tracked and disclosed.</p>
+        </div>
+        <div class="glance-preview">
+          <img src="./assets/reviewer-hero.jpg" width="2880" height="1828" alt="" loading="lazy"/>
+        </div>
+      </a>
+    </div>
   </div>
 </section>
 
@@ -610,16 +594,28 @@ if (!location.hash || location.hash === '#top') {
   </div>
 </section>
 
-<section id="for-researchers" class="research-section container" aria-labelledby="research-title">
-  <h2 id="research-title">Built for researchers, by researchers.</h2>
-  <p class="research-intro">Designed mainly for computer science researchers and students writing LaTeX papers and Markdown rebuttals.</p>
-  <!-- Lucide icons: license in assets/lucide-license.txt -->
-  <ul class="research-principles">
-    <li><span class="research-icon-frame"><svg class="research-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h-1a2 2 0 0 1-2-2 2 2 0 0 1-2 2H6"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M6 4h1a2 2 0 0 1 2 2 2 2 0 0 1 2-2h1"/><path d="M9 6v12"/></svg></span><h3>Writing support, under your direction.</h3><p>Catalex is a writing helper, not an autonomous researcher. You lead the research; your agent helps turn results into tables, draft paragraphs, or polish wording within your workflow. You remain responsible for the paper.</p></li>
-    <li><span class="research-icon-frame"><svg class="research-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v6"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m14 20 2 2 4-4"/></svg></span><h3>Help with submission prep.</h3><p>As submission approaches, your agent can help reduce page count, tighten paragraphs with short final lines, adjust figure placement, and check for missing sections required by your venue. It can compile LaTeX and inspect the PDF to check the result.</p></li>
-    <li><span class="research-icon-frame"><svg class="research-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span><h3>We respect your project folder.</h3><p>Catalex stores its history and agent drafts separately in private app storage. Your project stays free of extra hidden app files and indexes.</p></li>
-    <li><span class="research-icon-frame"><svg class="research-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span><h3>Stay connected to coauthors.</h3><p>Catalex fits into your team’s existing workflow. Write locally with your agent, then use Git to sync with coauthors on Overleaf or GitHub.</p></li>
-  </ul>
+<section id="get-catalex" class="closing-section container" aria-labelledby="closing-title">
+  <img class="closing-mark" src="./assets/cat-leaf.svg" width="88" height="73" alt=""/>
+  <h2 id="closing-title">A <em>catalyst</em> for your next paper.</h2>
+  <div class="hero-actions closing-actions">
+<a class="hero-action hero-action-primary download-for-mac" href="./download/"><svg class="download-apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="./assets/apple.svg#apple"/></svg><span>Download for macOS</span></a>
+<a class="hero-action hero-action-secondary hero-action-star" href="https://github.com/Catalex-app/Catalex"><svg class="star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Star on GitHub</span></a>
+  </div>
+  <div class="closing-homebrew">
+<div class="download-command">
+<code id="homebrew-command">brew install --cask catalex-app/tap/catalex</code>
+<button class="button download-copy" type="button" aria-label="Copy Homebrew command" title="Copy command" data-copy-homebrew>
+<svg class="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+<svg class="copied-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+</button>
+</div>
+<span class="visually-hidden" role="status" data-copy-status></span>
+  </div>
+  <p class="closing-note">Requires a local LaTeX distribution, such as MacTeX.</p>
+  <footer class="closing-footer">
+    <span class="closing-brand">Catalex</span>
+    <nav aria-label="Footer"><a href="./docs/">Documentation</a><a href="./changelog/">Changelog</a><a href="https://github.com/Catalex-app/Catalex">GitHub</a></nav>
+  </footer>
 </section>
 
 </main>

@@ -21,7 +21,7 @@ async function expectWelcome(page) {
   await expect(reaction).toBeVisible();
   await expect(reaction.locator(".reactant")).toHaveText(["Researchhuman", "Collaborationagent", "Paper"]);
   await expect(reaction.locator(".operator")).toHaveText("+");
-  await expect(reaction.locator(".catalyst-brand")).toHaveText("Catalex");
+  await expect(reaction.locator(".catalyst-brand > span")).toHaveText("Catalex");
   await expect(reaction.locator(".reaction-shaft")).toHaveAttribute("d", "M2 12H176");
 }
 
@@ -161,15 +161,16 @@ test("Reviewer jump goes straight to Reviewer Workspace and the two final sectio
   await expect(page.locator("#reviewer-workspace .rev-sticky")).toHaveCSS("opacity", "1");
 
   const reviewerStory = page.locator("#reviewer + #reviewer-story");
-  const research = page.locator("#reviewer-story + #for-researchers");
   await expect(reviewerStory.locator(".reviewer-chapter")).toHaveCount(3);
   await expect(reviewerStory.locator("#reviewer-workspace [data-beat='0'] h3")).toHaveText("Mirrored for reading first.");
   await expect(reviewerStory.locator("#reviewer-workspace [data-beat='0'] h3")).toBeInViewport();
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 19, 22)");
-  await expect(page.locator("#main > section").last()).toHaveAttribute("id", "for-researchers");
-  const title = research.getByRole("heading", {name:"Built for researchers, by researchers."});
-  await title.scrollIntoViewIfNeeded();
-  await expect(title).toBeInViewport();
+  // A short call to action closes the page, still in the Reviewer's dark theme.
+  await expect(page.locator("#reviewer-story + #get-catalex")).toHaveCount(1);
+  await expect(page.locator("#main > section").last()).toHaveAttribute("id", "get-catalex");
+  await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior: "instant"}));
+  await expect(page.getByRole("heading", {name: "A catalyst for your next paper."})).toBeInViewport();
+  await expect(page.locator("#get-catalex .download-for-mac")).toHaveCSS("background-color", "rgb(244, 243, 246)");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 19, 22)");
   expect(await page.evaluate(() => history.length)).toBe(historyLength);
 });
