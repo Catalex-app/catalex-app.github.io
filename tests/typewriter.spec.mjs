@@ -91,7 +91,7 @@ test("Welcome view controls support rapid keyboard changes, resize, reduced moti
 });
 
 for(const [width,height] of [[1440,1000],[390,844],[844,390]]) {
-  test(`Welcome stays minimal, equalizes desktop buttons, and toggles rectangular formula cards at ${width}px`, async({page})=>{
+  test(`Welcome stays minimal, stacks primary Download over quiet Star link, and toggles formula cards at ${width}px`, async({page})=>{
     await page.setViewportSize({width,height});
     await page.emulateMedia({reducedMotion:"no-preference"});
     await page.goto("./?intro=typewriter&playIntro=0");
@@ -104,10 +104,11 @@ for(const [width,height] of [[1440,1000],[390,844],[844,390]]) {
     const hint=await scene.locator(".terminal-scroll").boundingBox();
     const controls=await scene.locator(".welcome-views").boundingBox();
     await expect(scene.locator(".welcome-title, .welcome-description")).toHaveCount(0);
-    await expect(scene.locator('a[href="./download/"]')).toHaveAttribute("href","./download/");
-    if (width > 760) {
-      const btnBoxes = await scene.locator(".terminal-actions a").evaluateAll(els => els.map(el => el.getBoundingClientRect().width));
-      expect(Math.abs(btnBoxes[0] - btnBoxes[1])).toBeLessThan(1);
+    await expect(scene.locator('a[href="./download/"]')).toHaveText("Download for macOS");
+    if (width > 760 && height > 450) {
+      const btnBoxes = await scene.locator(".terminal-actions a").evaluateAll(els => els.map(el => el.getBoundingClientRect()));
+      expect(btnBoxes[1].top).toBeGreaterThan(btnBoxes[0].bottom);
+      expect(Math.abs((btnBoxes[0].left + btnBoxes[0].width / 2) - (btnBoxes[1].left + btnBoxes[1].width / 2))).toBeLessThan(1.5);
     }
     const agentTerm = scene.locator(".reactant-agent");
     const beforeWidth = (await agentTerm.boundingBox()).width;
