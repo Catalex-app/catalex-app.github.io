@@ -66,7 +66,7 @@ test("the bridge morphs Rewind into the flip, scrubs the flip with scroll, and m
   await page.setViewportSize({width:1440, height:900});
   await page.goto("./#main");
   await expectRole(page, "Author");
-  await expect(flipStage(page)).toHaveCSS("height", "2880px");
+  await expect(flipStage(page)).toHaveCSS("height", "3420px");
   const html = page.locator("html");
   const sticky = page.locator(".flip-sticky");
   await expect(sticky).toHaveCSS("position", "sticky");
@@ -96,13 +96,16 @@ test("the bridge morphs Rewind into the flip, scrubs the flip with scroll, and m
   await expect(front).toHaveCSS("opacity", "1");
   await expectRole(page, "Author");
 
+  // The card rests on the Author face for a few scrolls before it starts to turn.
+  await scrollBridge(95);
+  await expect.poll(() => angle(page)).toBeCloseTo(0, 1);
   // Inside the beat, the flip follows the scroll and reaches 90 degrees halfway through the turn.
-  await scrollBridge(90);
-  await expect.poll(() => angle(page)).toBeCloseTo(15.4, 0);
+  await scrollBridge(120);
+  await expect.poll(() => angle(page)).toBeCloseTo(11.25, 0);
   await expectRole(page, "Author");
-  await scrollBridge(110);
+  await scrollBridge(140);
   await expect.poll(async () => Math.abs(await angle(page) - 90)).toBeLessThan(1);
-  await scrollBridge(165);
+  await scrollBridge(185);
   await expect(html).toHaveAttribute("data-bridge", "flip");
   await expect.poll(() => angle(page)).toBeCloseTo(180, 1);
   await expectRole(page, "Reviewer");
@@ -112,8 +115,11 @@ test("the bridge morphs Rewind into the flip, scrubs the flip with scroll, and m
   // The turned-away Author face is hidden, so its window controls cannot bleed through mirrored.
   await expect(page.locator(".flip-face-front")).toHaveCSS("opacity", "0");
   await expect(page.locator(".flip-face-back")).toHaveCSS("opacity", "1");
-  // Reviewer beat: the flipped window hands over to Reviewer Workspace and its rail.
-  await scrollBridge(200);
+  // It rests on the Reviewer face too, then hands over to Reviewer Workspace and its rail.
+  await scrollBridge(235);
+  await expect(html).toHaveAttribute("data-bridge", "flip");
+  await expect.poll(() => angle(page)).toBeCloseTo(180, 1);
+  await scrollBridge(260);
   await expect(html).toHaveAttribute("data-bridge", "reviewer");
   await expect(sticky).toHaveCSS("opacity", "0");
   await expect(revSticky).toHaveCSS("opacity", "1");
@@ -123,7 +129,7 @@ test("the bridge morphs Rewind into the flip, scrubs the flip with scroll, and m
   await expectRole(page, "Reviewer");
 
   // Reverse back through every beat.
-  await scrollBridge(165);
+  await scrollBridge(210);
   await expect(html).toHaveAttribute("data-bridge", "flip");
   await expect(sticky).toHaveCSS("opacity", "1");
   await expect(revSticky).toHaveCSS("opacity", "0");
@@ -179,7 +185,7 @@ test("the Reviewer deep link settles and both Welcome routes reset the theme", a
   for (const returnViaLogo of [true, false]) {
     await page.goto("./#reviewer");
     await expect(page.locator(".intro-scene")).toHaveCount(0);
-    await expect.poll(() => progress(page)).toBeCloseTo(.76, 2);
+    await expect.poll(() => progress(page)).toBeCloseTo(.75, 2);
     await expectRole(page, "Reviewer");
     if (returnViaLogo) await page.locator(".site-header .brand").click();
     else await page.evaluate(() => { location.hash = "#top"; });

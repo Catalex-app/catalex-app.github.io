@@ -1,11 +1,12 @@
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 // Git & Sync -> flip -> Reviewer Workspace is one pinned "bridge" on large screens.
 // The three sticky stages overlap (see styles.css). Entering and leaving the flip are
-// beats that play as timed morphs; in between, the flip itself follows the scroll.
+// beats that play as timed morphs; in between, the flip itself follows the scroll, with a
+// 60svh rest on each face so the morphs settle before the card turns and after it lands.
 // Offsets are in svh from the moment the flip window pins; keep in sync with styles.css.
-const BRIDGE = {flip: 40, turnStart: 65, turnEnd: 155, reviewer: 180};
-// Reviewer Workspace pins 140svh into the flip runway, so its first beat starts 40svh in.
-const REVIEWER_BRIDGE_OFFSET = BRIDGE.reviewer - 140;
+const BRIDGE = {flip: 40, turnStart: 100, turnEnd: 180, reviewer: 240};
+// Reviewer Workspace pins 200svh into the flip runway, so its first beat starts 40svh in.
+const REVIEWER_BRIDGE_OFFSET = BRIDGE.reviewer - 200;
 
 const bridgeMedia = matchMedia("(width > 760px) and (min-height: 541px) and (prefers-reduced-motion: no-preference)");
 const root = document.documentElement;
@@ -593,6 +594,8 @@ function setupWorkspaceStage() {
     copies.forEach(copy => {
       const active = copy.dataset.beat === state;
       copy.dataset.active = active;
+      // Later beats wait to the right and earlier ones to the left, so text travels with the scroll.
+      copy.dataset.side = active ? "" : Number(copy.dataset.beat) < beat ? "before" : "after";
       copy.setAttribute("aria-hidden", String(!active));
     });
     buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
@@ -665,6 +668,8 @@ function setupContextStage() {
     copies.forEach(copy => {
       const active = copy.dataset.beat === state;
       copy.dataset.active = active;
+      // Later beats wait to the right and earlier ones to the left, so text travels with the scroll.
+      copy.dataset.side = active ? "" : Number(copy.dataset.beat) < beat ? "before" : "after";
       copy.setAttribute("aria-hidden", String(!active));
     });
     buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
@@ -735,6 +740,8 @@ function setupCommentsStage() {
     copies.forEach(copy => {
       const active = copy.dataset.beat === state;
       copy.dataset.active = active;
+      // Later beats wait to the right and earlier ones to the left, so text travels with the scroll.
+      copy.dataset.side = active ? "" : Number(copy.dataset.beat) < beat ? "before" : "after";
       copy.setAttribute("aria-hidden", String(!active));
     });
     buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
@@ -805,6 +812,8 @@ function setupGitStage() {
     copies.forEach(copy => {
       const active = copy.dataset.beat === state;
       copy.dataset.active = active;
+      // Later beats wait to the right and earlier ones to the left, so text travels with the scroll.
+      copy.dataset.side = active ? "" : Number(copy.dataset.beat) < beat ? "before" : "after";
       copy.setAttribute("aria-hidden", String(!active));
     });
     buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));
@@ -884,6 +893,8 @@ function setupReviewerStages() {
       copies.forEach(copy => {
         const active = copy.dataset.beat === state;
         copy.dataset.active = active;
+        // Later beats wait to the right and earlier ones to the left, so text travels with the scroll.
+        copy.dataset.side = active ? "" : Number(copy.dataset.beat) < beat ? "before" : "after";
         copy.setAttribute("aria-hidden", String(!active));
       });
       buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === beat)));

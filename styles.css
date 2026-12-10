@@ -687,11 +687,11 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
   grid-area: 1 / 1;
   align-self: end;
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateX(16px);
   pointer-events: none;
-  transition: opacity 260ms ease, transform 260ms ease;
+  transition: opacity 260ms ease, transform 360ms cubic-bezier(.22, 1, .36, 1);
 }
-.git-beat-copy[data-active="true"] { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.git-beat-copy[data-active="true"] { opacity: 1; transform: translateX(0); pointer-events: auto; }
 .git-window-frame { display: grid; justify-items: center; width: 100%; }
 .git-viewport {
   position: relative;
@@ -968,11 +968,11 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
 .workspace-beat-copy {
   grid-area: 1 / 1;
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateX(16px);
   pointer-events: none;
-  transition: opacity 260ms ease, transform 260ms ease;
+  transition: opacity 260ms ease, transform 360ms cubic-bezier(.22, 1, .36, 1);
 }
-.workspace-beat-copy[data-active="true"] { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.workspace-beat-copy[data-active="true"] { opacity: 1; transform: translateX(0); pointer-events: auto; }
 .workspace-window-frame { display: grid; justify-items: center; width: 100%; }
 .workspace-viewport {
   position: relative;
@@ -1161,11 +1161,11 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
 .context-beat-copy {
   grid-area: 1 / 1;
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateX(16px);
   pointer-events: none;
-  transition: opacity 260ms ease, transform 260ms ease;
+  transition: opacity 260ms ease, transform 360ms cubic-bezier(.22, 1, .36, 1);
 }
-.context-beat-copy[data-active="true"] { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.context-beat-copy[data-active="true"] { opacity: 1; transform: translateX(0); pointer-events: auto; }
 .context-window-frame { display: grid; justify-items: center; width: 100%; }
 .context-viewport {
   position: relative;
@@ -1525,11 +1525,11 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
 .comments-beat-copy {
   grid-area: 1 / 1;
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateX(16px);
   pointer-events: none;
-  transition: opacity 260ms ease, transform 260ms ease;
+  transition: opacity 260ms ease, transform 360ms cubic-bezier(.22, 1, .36, 1);
 }
-.comments-beat-copy[data-active="true"] { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.comments-beat-copy[data-active="true"] { opacity: 1; transform: translateX(0); pointer-events: auto; }
 .comments-window-frame { display: grid; justify-items: center; width: 100%; }
 .comments-viewport {
   position: relative;
@@ -1832,8 +1832,8 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
 }
 .flip-header { display: grid; flex: none; width: 100%; max-width: 780px; text-align: center; }
 .flip-copy { grid-area: 1 / 1; }
-.flip-copy-front { opacity: var(--flip-front-opacity, 1); transform: translateY(calc((1 - var(--flip-front-opacity, 1)) * -10px)); }
-.flip-copy-back { opacity: var(--flip-back-opacity, 0); transform: translateY(calc((1 - var(--flip-back-opacity, 0)) * 10px)); }
+.flip-copy-front { opacity: var(--flip-front-opacity, 1); transform: translateX(calc((1 - var(--flip-front-opacity, 1)) * -16px)); }
+.flip-copy-back { opacity: var(--flip-back-opacity, 0); transform: translateX(calc((1 - var(--flip-back-opacity, 0)) * 16px)); }
 .flip-header h2 { font-size: clamp(32px, 4.2vw, 56px); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
 .flip-header h2 em { margin-right: .05em; color: #a78bfa; font-style: italic; }
 /* The Author side gets a saturated yellow-orange; the Reviewer side keeps violet. */
@@ -1955,11 +1955,13 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
   grid-area: 1 / 1;
   align-self: end;
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateX(16px);
   pointer-events: none;
-  transition: opacity 260ms ease, transform 260ms ease;
+  transition: opacity 260ms ease, transform 360ms cubic-bezier(.22, 1, .36, 1);
 }
-.rev-beat-copy[data-active="true"] { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.rev-beat-copy[data-active="true"] { opacity: 1; transform: translateX(0); pointer-events: auto; }
+/* Beat text slides sideways: copy for earlier beats waits on the left (app.js sets data-side). */
+:is(.git-beat-copy, .workspace-beat-copy, .context-beat-copy, .comments-beat-copy, .rev-beat-copy)[data-side="before"] { transform: translateX(-16px); }
 .rev-window-frame { display: grid; justify-items: center; width: 100%; }
 .rev-viewport {
   position: relative;
@@ -2134,7 +2136,7 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
 /* Author -> Reviewer bridge: Git & Sync, the flip, and Reviewer Workspace pin over one another.
    app.js sets html[data-bridge] to author | flip | reviewer from scroll position; each change plays
    as a timed morph, while the flip itself follows the scroll. Overlaps (svh) must match BRIDGE in app.js:
-   the flip pins 140 into Git & Sync, and Reviewer Workspace pins 140 into the flip. */
+   the flip pins 140 into Git & Sync, and Reviewer Workspace pins 200 into the flip. */
 @media (width > 760px) and (min-height: 541px) and (prefers-reduced-motion: no-preference) {
   #author-story { position: relative; z-index: 1; padding-bottom: 0; }
   .git-stage[data-git-beat] { height: 320svh; }
@@ -2145,7 +2147,7 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
     border-top: 0;
     pointer-events: none;
   }
-  .flip-stage { height: 320svh; }
+  .flip-stage { height: 380svh; }
   .reviewer-story-section {
     position: relative;
     z-index: 3;
@@ -2158,7 +2160,8 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
   }
   #reviewer-workspace.rev-stage[data-rev-beats="2"][data-rev-beat] { height: 290svh; }
 
-  /* Incoming beats fade straight in; outgoing beats hold a moment so the windows cross-dissolve. */
+  /* Incoming beats fade straight in; outgoing beats hold a moment so the windows cross-dissolve.
+     Their text slides sideways with the scroll: later beats wait right, earlier ones left. */
   html[data-bridge] :is(.git-stage .git-sticky, #author-story .story-nav, .flip-sticky, #reviewer-workspace .rev-sticky, #reviewer-story .reviewer-nav) {
     transition: opacity 420ms ease, visibility 0s;
   }
@@ -2175,10 +2178,10 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
     visibility: hidden;
     transition: opacity 360ms ease 160ms, visibility 0s 520ms;
   }
-  html[data-bridge]:not([data-bridge="author"]) :is(.git-copy-stack, .git-steps) { transform: translateY(-10px); }
-  html[data-bridge="author"] .flip-header { transform: translateY(10px); }
-  html[data-bridge="reviewer"] .flip-header { transform: translateY(-10px); }
-  html[data-bridge]:not([data-bridge="reviewer"]) #reviewer-workspace :is(.rev-copy-stack, .rev-steps) { transform: translateY(10px); }
+  html[data-bridge]:not([data-bridge="author"]) :is(.git-copy-stack, .git-steps) { transform: translateX(-16px); }
+  html[data-bridge="author"] .flip-header { transform: translateX(16px); }
+  html[data-bridge="reviewer"] .flip-header { transform: translateX(-16px); }
+  html[data-bridge]:not([data-bridge="reviewer"]) #reviewer-workspace :is(.rev-copy-stack, .rev-steps) { transform: translateX(16px); }
 }
 
 /* Closing call to action: a section line, equal space above and below the call, then a slim footer.
