@@ -411,7 +411,7 @@ test("desktop scroll and step buttons drive the sticky Git & Sync stage", async 
   await expect(stage.locator(".git-sticky")).toHaveCSS("position", "sticky");
 
   let windowTop;
-  for (const [beat, progress] of [.04, .34, .60].entries()) {
+  for (const [beat, progress] of [.04, .5, .94].entries()) {
     await stage.evaluate((el, progress) => {
       const sticky = el.querySelector(".git-sticky");
       const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(sticky).top);
@@ -471,8 +471,6 @@ test("mirrored Reviewer right rail and discrete dark stages work on desktop", as
     const ws = document.getElementById("reviewer-workspace");
     scrollTo({ top: scrollY + ws.getBoundingClientRect().top + innerHeight * .78, behavior: "instant" });
   });
-  await expect(page.locator("html")).toHaveAttribute("data-bridge", "reviewer");
-  await expect(page.locator("#reviewer-workspace .rev-sticky")).toHaveCSS("opacity", "1");
   const navBox = await nav.boundingBox();
   const stageBox = await page.locator("#reviewer-workspace .rev-viewport").boundingBox();
   expect(navBox.x).toBeGreaterThanOrEqual(stageBox.x + stageBox.width - 1);
@@ -482,7 +480,7 @@ test("mirrored Reviewer right rail and discrete dark stages work on desktop", as
 
   // Verify all 3 Reviewer stages switch cleanly via scroll and step buttons
   const specs = [
-    ["#reviewer-workspace", "Workspace", ["Artisan", "Duet"], [.42, .92]],
+    ["#reviewer-workspace", "Workspace", ["Artisan", "Duet"], [.08, .92]],
     ["#reviewer-agent", "Agent", ["Draft first", "Debate & refine", "Grounded refs"], [.05, .5, .94]],
     ["#reviewer-trace", "Trace", ["Overview", "Export"], [.08, .92]],
   ];
@@ -595,8 +593,6 @@ for (const [name, selector] of [["glance card", ".glance-card-reviewer"], ["stor
     await page.locator(selector).click();
     await expect(page).toHaveURL(/#reviewer-workspace$/);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(page.locator("html")).toHaveAttribute("data-bridge", "reviewer");
-    await expect(page.locator("#reviewer-workspace .rev-sticky")).toHaveCSS("opacity", "1");
     expect(await page.evaluate(() => window.crossedFlipDuringJump)).toBe(true);
     await expect(page.locator("#reviewer-workspace [data-beat='0'] h3")).toBeInViewport();
   });

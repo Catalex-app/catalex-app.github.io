@@ -453,7 +453,7 @@ nav a:hover,
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    padding: 112px 0 36px;
+    padding: 112px 0 84px;
   }
   .glance-grid { flex: 1 1 auto; height: auto; min-height: 0; }
 }
@@ -1811,7 +1811,9 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
 
 .flip-section { position: relative; border-top: 1px solid var(--border); }
 .flip-section, .reviewer-section { background: transparent; }
-.flip-stage { position: relative; height: 230svh; }
+/* The flip pins for 180svh: a 45svh rest on the Author face, a 90svh turn, then a 45svh rest
+   on the Reviewer face (FLIP_TURN in app.js). */
+.flip-stage { position: relative; height: 280svh; }
 .flip-sticky {
   --flip-scene-height: max(0px, calc(100svh - 276px));
   position: sticky;
@@ -2131,57 +2133,6 @@ html[data-theme="dark"] .story-stage { border-color: var(--border); background: 
   .reviewer-story-section { padding-block: 0 72px; }
   .story-layout-reviewer { display: block; }
   .story-nav-rail-right { display: none; }
-}
-
-/* Author -> Reviewer bridge: Git & Sync, the flip, and Reviewer Workspace pin over one another.
-   app.js sets html[data-bridge] to author | flip | reviewer from scroll position; each change plays
-   as a timed morph, while the flip itself follows the scroll. Overlaps (svh) must match BRIDGE in app.js:
-   the flip pins 140 into Git & Sync, and Reviewer Workspace pins 200 into the flip. */
-@media (width > 760px) and (min-height: 541px) and (prefers-reduced-motion: no-preference) {
-  #author-story { position: relative; z-index: 1; padding-bottom: 0; }
-  .git-stage[data-git-beat] { height: 320svh; }
-  .flip-section {
-    position: relative;
-    z-index: 2;
-    margin-top: -180svh;
-    border-top: 0;
-    pointer-events: none;
-  }
-  .flip-stage { height: 380svh; }
-  .reviewer-story-section {
-    position: relative;
-    z-index: 3;
-    margin-top: -180svh;
-    border-top: 0;
-    pointer-events: none;
-  }
-  .reviewer-story-section :is(#reviewer-workspace .rev-sticky, .reviewer-nav, .reviewer-chapter:not(#reviewer-workspace)) {
-    pointer-events: auto;
-  }
-  #reviewer-workspace.rev-stage[data-rev-beats="2"][data-rev-beat] { height: 290svh; }
-
-  /* Incoming beats fade straight in; outgoing beats hold a moment so the windows cross-dissolve.
-     Their text slides sideways with the scroll: later beats wait right, earlier ones left. */
-  html[data-bridge] :is(.git-stage .git-sticky, #author-story .story-nav, .flip-sticky, #reviewer-workspace .rev-sticky, #reviewer-story .reviewer-nav) {
-    transition: opacity 420ms ease, visibility 0s;
-  }
-  html[data-bridge] :is(.git-copy-stack, .git-steps, .flip-header, #reviewer-workspace .rev-copy-stack, #reviewer-workspace .rev-steps) {
-    transition: transform 520ms cubic-bezier(.22, 1, .36, 1);
-  }
-  html[data-bridge] :is(.git-viewport, .flip-scene, #reviewer-workspace .rev-viewport) {
-    transition: transform 720ms cubic-bezier(.22, 1, .36, 1);
-  }
-  html[data-bridge]:not([data-bridge="author"]) :is(.git-stage .git-sticky, #author-story .story-nav),
-  html[data-bridge]:not([data-bridge="flip"]) .flip-sticky,
-  html[data-bridge]:not([data-bridge="reviewer"]) :is(#reviewer-workspace .rev-sticky, #reviewer-story .reviewer-nav) {
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 360ms ease 160ms, visibility 0s 520ms;
-  }
-  html[data-bridge]:not([data-bridge="author"]) :is(.git-copy-stack, .git-steps) { transform: translateX(-16px); }
-  html[data-bridge="author"] .flip-header { transform: translateX(16px); }
-  html[data-bridge="reviewer"] .flip-header { transform: translateX(-16px); }
-  html[data-bridge]:not([data-bridge="reviewer"]) #reviewer-workspace :is(.rev-copy-stack, .rev-steps) { transform: translateX(16px); }
 }
 
 /* Closing call to action: a section line, equal space above and below the call, then a slim footer.

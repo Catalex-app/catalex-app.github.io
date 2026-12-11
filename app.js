@@ -1,14 +1,6 @@
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-// Git & Sync -> flip -> Reviewer Workspace is one pinned "bridge" on large screens.
-// The three sticky stages overlap (see styles.css). Entering and leaving the flip are
-// beats that play as timed morphs; in between, the flip itself follows the scroll, with a
-// 60svh rest on each face so the morphs settle before the card turns and after it lands.
-// Offsets are in svh from the moment the flip window pins; keep in sync with styles.css.
-const BRIDGE = {flip: 40, turnStart: 100, turnEnd: 180, reviewer: 240};
-// Reviewer Workspace pins 200svh into the flip runway, so its first beat starts 40svh in.
-const REVIEWER_BRIDGE_OFFSET = BRIDGE.reviewer - 200;
-
-const bridgeMedia = matchMedia("(width > 760px) and (min-height: 541px) and (prefers-reduced-motion: no-preference)");
+// The flip turns over the middle half of its pinned runway, resting on each face for a quarter.
+const FLIP_TURN = {start: .25, length: .5};
 const root = document.documentElement;
 const themeColor = document.querySelector('meta[name="theme-color"]');
 
@@ -84,10 +76,6 @@ function showWelcome(options) {
 function reviewerWorkspaceScrollTop() {
   const workspace = document.getElementById("reviewer-workspace");
   if (!workspace) return 0;
-  if (bridgeMedia.matches) {
-    // Settle inside the first Reviewer beat, after the morph out of the flip.
-    return scrollY + workspace.getBoundingClientRect().top + innerHeight * (REVIEWER_BRIDGE_OFFSET + 30) / 100;
-  }
   const offset = matchMedia("(width > 760px) and (prefers-reduced-motion: no-preference)").matches
     ? 0
     : parseFloat(getComputedStyle(workspace).scrollMarginTop);
@@ -102,20 +90,12 @@ function setupFlipSection() {
   const header = document.querySelector(".site-header");
   const front = section.querySelectorAll(".flip-copy-front, .flip-face-front");
   const back = section.querySelectorAll(".flip-copy-back, .flip-face-back");
-  const flipSticky = section.querySelector(".flip-sticky");
-  const flipScene = section.querySelector(".flip-scene");
-  const gitSticky = document.querySelector(".git-stage .git-sticky");
-  const gitViewport = gitSticky?.querySelector(".git-viewport");
-  const revSticky = document.querySelector("#reviewer-workspace .rev-sticky");
-  const revViewport = revSticky?.querySelector(".rev-viewport");
-  const morphTargets = [gitViewport, flipScene, revViewport];
   const clamp = value => Math.min(1, Math.max(0, value));
   const easeInOut = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
   const runway = () => Math.max(1, stage.offsetHeight - innerHeight);
   let previousProgress;
   let showingBack;
   let frame = 0;
-  let phase;
 
   function renderFlip(eased) {
     if (eased !== previousProgress) {
@@ -143,62 +123,13 @@ function setupFlipSection() {
     setPageTheme(root.dataset.intro === "complete" && eased >= .5);
   }
 
-  // Where a window sits once its sticky stage pins, ignoring any morph transform on it.
-  function pinnedRect(element, sticky) {
-    const rect = element.getBoundingClientRect();
-    const computed = getComputedStyle(element).transform;
-    const matrix = new DOMMatrixReadOnly(computed === "none" ? undefined : computed);
-    const scale = matrix.a || 1;
-    return {
-      x: rect.left + rect.width / 2 - matrix.e,
-      y: rect.top + rect.height / 2 - matrix.f - sticky.getBoundingClientRect().top,
-      width: rect.width / scale,
-    };
-  }
-
-  function morphTo(from, to) {
-    return `translate(${(to.x - from.x).toFixed(1)}px, ${(to.y - from.y).toFixed(1)}px) scale(${(to.width / from.width).toFixed(4)})`;
-  }
-
-  // Each window rests where the neighbouring beat's window is, so a beat change
-  // reads as one window gliding and dissolving into the next.
-  function placeMorphTargets() {
-    if (!gitViewport || !revViewport || !gitSticky || !revSticky) return;
-    const git = pinnedRect(gitViewport, gitSticky);
-    const flip = pinnedRect(flipScene, flipSticky);
-    const rev = pinnedRect(revViewport, revSticky);
-    gitViewport.style.transform = phase === "author" ? "" : morphTo(git, flip);
-    flipScene.style.transform = phase === "author" ? morphTo(flip, git)
-      : phase === "reviewer" ? morphTo(flip, rev) : "";
-    revViewport.style.transform = phase === "reviewer" ? "" : morphTo(rev, flip);
-  }
-
-  function clearBridge() {
-    if (phase === undefined) return;
-    phase = undefined;
-    delete root.dataset.bridge;
-    for (const target of morphTargets) target?.style.removeProperty("transform");
-  }
-
   function update() {
     if (reducedMotion.matches) {
-      clearBridge();
       renderFlip(section.getBoundingClientRect().top <= innerHeight * .55 ? 1 : 0);
-    } else if (bridgeMedia.matches) {
-      const offset = -stage.getBoundingClientRect().top / innerHeight * 100;
-      const next = offset < BRIDGE.flip ? "author" : offset < BRIDGE.reviewer ? "flip" : "reviewer";
-      if (next !== phase) {
-        phase = next;
-        root.dataset.bridge = next;
-        placeMorphTargets();
-      }
-      // Hold each face for a moment around the turn so the entry and exit morphs can settle.
-      renderFlip(easeInOut(clamp((offset - BRIDGE.turnStart) / (BRIDGE.turnEnd - BRIDGE.turnStart))));
     } else {
-      clearBridge();
       const raw = clamp(-stage.getBoundingClientRect().top / runway());
       // Hold each face in place before and after the active rotation.
-      renderFlip(easeInOut(clamp((raw - .12) / .72)));
+      renderFlip(easeInOut(clamp((raw - FLIP_TURN.start) / FLIP_TURN.length)));
     }
   }
 
@@ -211,12 +142,10 @@ function setupFlipSection() {
   }
 
   function scrollToReviewer(behavior) {
-    // In the bridge, settle on the held flip side; otherwise past the scrubbed rotation.
+    // Settle in the rest on the Reviewer face, past the scrubbed rotation.
     const top = reducedMotion.matches
       ? scrollY + section.getBoundingClientRect().top - (header?.getBoundingClientRect().bottom ?? 80) - 12
-      : bridgeMedia.matches
-        ? scrollY + stage.getBoundingClientRect().top + innerHeight * (BRIDGE.turnEnd + BRIDGE.reviewer) / 200
-        : scrollY + stage.getBoundingClientRect().top + runway() * .90;
+      : scrollY + stage.getBoundingClientRect().top + runway() * (1 + FLIP_TURN.start + FLIP_TURN.length) / 2;
     scrollTo({top, behavior});
     scheduleUpdate();
   }
@@ -255,13 +184,9 @@ function setupFlipSection() {
   });
 
   addEventListener("scroll", scheduleUpdate, {passive:true});
-  addEventListener("resize", () => {
-    if (phase !== undefined) placeMorphTargets();
-    scheduleUpdate();
-  });
+  addEventListener("resize", scheduleUpdate);
   addEventListener("pageshow", scheduleUpdate);
   reducedMotion.addEventListener("change", scheduleUpdate);
-  bridgeMedia.addEventListener("change", scheduleUpdate);
   new MutationObserver(scheduleUpdate).observe(root, {attributes:true, attributeFilter:["data-intro"]});
   addEventListener("hashchange", () => {
     if ((location.hash === "#reviewer" || location.hash === "#reviewer-workspace") && !Number.isFinite(history.state?.catalexMainScroll)) {
@@ -833,12 +758,7 @@ function setupGitStage() {
     if (!scrollStage.matches) return;
     const {start, distance} = scrollRange();
     const progress = clamp01((scrollY - start) / distance);
-    if (bridgeMedia.matches) {
-      // 320svh stage: Git GUI and 3-way merge take 57svh each; Rewind holds until the bridge to the flip.
-      setBeat(progress < .26 ? 0 : progress < .52 ? 1 : 2);
-    } else {
-      setBeat(progress < .34 ? 0 : progress < .67 ? 1 : 2);
-    }
+    setBeat(progress < .34 ? 0 : progress < .67 ? 1 : 2);
   }
 
   function scheduleUpdate() {
@@ -851,8 +771,7 @@ function setupGitStage() {
       return;
     }
     const {start, distance} = scrollRange();
-    const activeStops = bridgeMedia.matches ? [0, .39, .68] : stops;
-    scrollTo({top: start + distance * activeStops[beat], behavior: "smooth"});
+    scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
   }));
 
   setBeat(0);
@@ -907,16 +826,13 @@ function setupReviewerStages() {
       return {start, distance};
     }
 
-    const isFirstReviewer = stage.id === "reviewer-workspace";
-
     function update() {
       frame = 0;
       if (!scrollStage.matches) return;
       const {start, distance} = scrollRange();
       const progress = clamp01((scrollY - start) / distance);
       const beat = count === 2
-        // Bridged Workspace pins under the flip, so Artisan starts .21 in and Duet takes over at .58.
-        ? (progress < (isFirstReviewer && bridgeMedia.matches ? .58 : .5) ? 0 : 1)
+        ? (progress < .5 ? 0 : 1)
         : (progress < .34 ? 0 : progress < .67 ? 1 : 2);
       setBeat(beat);
     }
@@ -931,8 +847,7 @@ function setupReviewerStages() {
         return;
       }
       const {start, distance} = scrollRange();
-      const activeStops = isFirstReviewer && bridgeMedia.matches ? [.37, .79] : stops;
-      scrollTo({top: start + distance * activeStops[beat], behavior: "smooth"});
+      scrollTo({top: start + distance * stops[beat], behavior: "smooth"});
     }));
 
     setBeat(0);
